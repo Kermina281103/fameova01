@@ -1,0 +1,96 @@
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  height: var(--header-height);
+  background: rgba(250, 248, 245, 0.94);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.header-inner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  height: 100%;
+}
+
+.logo-link { display: flex; align-items: center; }
+
+/* ----- Navigation ----- */
+.nav {
+  display: flex;
+  gap: var(--space-1);
+  flex: 1;
+}
+.nav a {
+  padding: var(--space-2) 14px;
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  color: var(--color-muted);
+  transition: color var(--transition), background var(--transition);
+}
+.nav a:hover { color: var(--color-text); background: var(--color-surface-alt); }
+.nav a.active { color: var(--color-primary); background: var(--color-primary-soft); }
+
+/* ----- Right side (or left side in RTL) ----- */
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.lang-btn {
+  height: 40px;
+  padding: 0 var(--space-3);
+  background: none;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--transition), color var(--transition);
+}
+.lang-btn:hover { border-color: var(--color-brand); color: var(--color-primary); }
+
+.icon-btn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  background: none;
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background var(--transition), color var(--transition);
+}
+.icon-btn:hover { background: var(--color-surface-alt); color: var(--color-primary); }
+
+.menu-btn { display: none; }
+
+/* ----- Tablet & mobile ----- */
+@media (max-width: 768px) {
+  .header-inner { gap: var(--space-2); }
+  .menu-btn { display: grid; }
+  .logo-link { flex: 1; }
+
+  /* The nav becomes a panel that drops under the header */
+  .nav {
+    display: none;
+    position: absolute;
+    top: var(--header-height);
+    inset-inline: 0;
+    flex-direction: column;
+    padding: var(--space-3) var(--space-4);
+    background: var(--color-surface);
+    border-bottom: 1px solid var(--color-border);
+    box-shadow: var(--shadow-md);
+  }
+  .nav.open { display: flex; }
+  .nav a { padding: var(--space-3); }
+}
+
+@media (max-width: 480px) {
+  .login-btn { display: none; }
+}
