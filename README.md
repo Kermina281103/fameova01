@@ -1,27 +1,51 @@
-# Fameova01
+# Famenova Client
 
-This project was generated with [Angular CLI](https://github.com/angular/angular-cli) version 17.3.17.
+Angular frontend for **Famenova**, a pharmacy management and online pharmacy system. It has a customer storefront and an admin area, and talks to the Famenova ASP.NET Core API.
 
-## Development server
+Backend repository: https://github.com/Kermina281103/FAMENOVA (branch `feature/Front-contracts`)
 
-Run `ng serve` for a dev server. Navigate to `http://localhost:4200/`. The application will automatically reload if you change any of the source files.
+## Features
 
-## Code scaffolding
+**Customer storefront**
+- Browse products and categories, search, product details
+- Shopping cart and checkout
+- Registration, login, email verification and password reset
+- Prescriptions: upload a prescription, view your prescriptions and their status
 
-Run `ng generate component component-name` to generate a new component. You can also use `ng generate directive|pipe|service|class|guard|interface|enum|module`.
+**Admin area** (role-protected)
+- Dashboard with charts: sales trend, KPIs, order status, inventory, top products, profit
+- Manage categories, products, medicines and medicine batches (stock)
+- Manage orders
+- Review prescriptions with availability checks and alerts
 
-## Build
+## Tech stack
+- Angular (standalone components, routing) and TypeScript
+- RxJS, HTTP client with an auth interceptor
+- JWT authentication with route guards for customer and admin pages
+- Unit tests with Jasmine/Karma
 
-Run `ng build` to build the project. The build artifacts will be stored in the `dist/` directory.
+## Project structure
+```
+src/app/
+  core/       auth (service, guards, interceptor), models, config
+  features/   auth, cart, products, prescriptions, settings, admin
+  layout/     header, footer, storefront layout
+  shared/     reusable UI components and pipes
+```
 
-## Running unit tests
+## Getting started
 
-Run `ng test` to execute the unit tests via [Karma](https://karma-runner.github.io).
+Requirements: Node.js (LTS), npm, Angular CLI, and the Famenova API running locally (https://localhost:7215).
 
-## Running end-to-end tests
+```bash
+npm install
+ng serve
+```
 
-Run `ng e2e` to execute the end-to-end tests via a platform of your choice. To use this command, you need to first add a package that implements end-to-end testing capabilities.
+Open http://localhost:4200. The API only accepts requests from this origin.
 
-## Further help
+Run tests: `ng test`
+Build: `ng build`
 
-To get more help on the Angular CLI use `ng help` or go check out the [Angular CLI Overview and Command Reference](https://angular.io/cli) page.
+## Author
+Kermina Maged. LinkedIn: https://www.linkedin.com/in/kerminamaged/
