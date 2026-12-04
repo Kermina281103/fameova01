@@ -1,0 +1,96 @@
+<section class="container page">
+  <app-breadcrumb [items]="breadcrumb" />
+
+  <header class="list-head">
+    <h1 class="page-title">
+      @if (query().search) {
+        {{ 'products.resultsFor' | t: { q: query().search ?? '' } }}
+      } @else if (activeCategoryName(); as name) {
+        {{ name }}
+      } @else {
+        {{ 'products.title' | t }}
+      }
+    </h1>
+    @if (result(); as r) {
+      @if (r.status === 'ready') {
+        <span class="count">{{ 'products.count' | t: { n: r.data.totalCount } }}</span>
+      }
+    }
+  </header>
+
+  <!-- ===== Filters: each one only changes the URL ===== -->
+  <div class="toolbar">
+    <form class="search" role="search" (submit)="$event.preventDefault(); applySearch(term.value)">
+      <input
+        #term
+        class="input"
+        type="search"
+        name="search"
+        [value]="query().search ?? ''"
+        [placeholder]="'products.searchPlaceholder' | t"
+        [attr.aria-label]="'products.searchPlaceholder' | t" />
+      <button type="submit" class="btn btn-primary">{{ 'home.searchBtn' | t }}</button>
+    </form>
+
+    <label class="field">
+      <span class="sr-only">{{ 'products.category' | t }}</span>
+      <select #categorySelect class="select" (change)="applyCategory(categorySelect.value)">
+        <option value="" [selected]="!query().categoryId">{{ 'products.allCategories' | t }}</option>
+        @for (c of categories(); track c.id) {
+          <option [value]="c.id" [selected]="c.id === query().categoryId">{{ c.name }}</option>
+        }
+      </select>
+    </label>
+
+    <label class="field">
+      <span class="sr-only">{{ 'products.sortBy' | t }}</span>
+      <select #sortSelect class="select" (change)="applySort(sortSelect.value)">
+        @for (o of sortOptions; track o.value) {
+          <option [value]="o.value" [selected]="o.value === query().sort">{{ o.key | t }}</option>
+        }
+      </select>
+    </label>
+
+    @if (hasFilters()) {
+      <button type="button" class="btn btn-outline" (click)="clearFilters()">{{ 'products.clearFilters' | t }}</button>
+    }
+  </div>
+
+  <!-- ===== Results ===== -->
+  @let state = result();
+  @switch (state.status) {
+    @case ('loading') {
+      <div class="product-grid">
+        @for (i of skeletons; track i) {
+          <app-product-card-skeleton />
+        }
+      </div>
+    }
+    @case ('error') {
+      <app-state-message type="error" title="common.loadError" [message]="state.errorKey">
+        <button type="button" class="btn btn-outline" (click)="retry()">{{ 'common.retry' | t }}</button>
+      </app-state-message>
+    }
+    @case ('ready') {
+      @if (state.data.items.length) {
+        <div class="product-grid">
+          @for (p of state.data.items; track p.id) {
+            <app-product-card [product]="p" />
+          }
+        </div>
+        <app-pagination
+          [page]="query().pageIndex"
+          [totalPages]="state.data.totalPage"
+          (pageChange)="goToPage($event)" />
+      } @else {
+        <app-state-message title="products.empty" message="products.emptyHint">
+          @if (hasFilters()) {
+            <button type="button" class="btn btn-outline" (click)="clearFilters()">{{ 'products.clearFilters' | t }}</button>
+          }
+          <!-- not found: the pharmacist can find it (or an alternative) from a photo of the prescription -->
+          <a routerLink="/prescriptions/new" class="btn btn-primary">{{ 'homeRx.notFound' | t }}</a>
+        </app-state-message>
+      }
+    }
+  }
+</section>

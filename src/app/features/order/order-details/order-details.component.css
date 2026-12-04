@@ -1,0 +1,64 @@
+
+.placed {
+  display: grid;
+  gap: var(--space-1);
+  margin-bottom: var(--space-5);
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-md);
+  background: var(--color-success-soft);
+  color: var(--color-success);
+}
+
+.head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-5); }
+.date { color: var(--color-muted); font-size: var(--font-size-sm); }
+.badges { display: flex; gap: var(--space-2); }
+.head + .alert { margin-bottom: var(--space-4); }
+.details { display: block; margin-top: var(--space-1); font-weight: 400; }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--space-5); align-items: start; }
+.side { display: grid; gap: var(--space-4); }
+
+.box {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-5);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+.box h2 { font-size: var(--font-size-base); }
+.box p { color: var(--color-muted); }
+.spaced { margin-top: var(--space-3); }
+.phone { text-align: start; }
+
+.items { display: grid; margin: 0; padding: 0; list-style: none; }
+.items li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: var(--space-4);
+  align-items: center;
+  padding-block: var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+}
+.item-name { font-weight: 600; }
+.item-name:hover { color: var(--color-primary); }
+.qty { color: var(--color-muted); font-size: var(--font-size-sm); }
+
+.totals { display: grid; gap: var(--space-2); margin: var(--space-3) 0 0; }
+.totals div { display: flex; justify-content: space-between; }
+.totals dt { color: var(--color-muted); }
+.totals dd { margin: 0; }
+.grand { padding-top: var(--space-2); border-top: 1px solid var(--color-border); font-size: var(--font-size-lg); }
+.grand dt { color: var(--color-text); font-weight: 700; }
+
+.confirm { display: flex; gap: var(--space-2); }
+.btn-danger { background: var(--color-danger); color: #fff; }
+.danger { color: var(--color-danger); }
+
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .items li { grid-template-columns: 1fr auto; }
+  .qty { grid-column: 1 / -1; grid-row: 2; }
+}

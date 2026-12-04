@@ -1,0 +1,112 @@
+<div class="head">
+  <h1>{{ 'admin.products' | t }}</h1>
+  <a routerLink="/admin/products/new" class="btn btn-primary btn-sm">+ {{ 'admin.newProduct' | t }}</a>
+</div>
+
+<div class="toolbar">
+  <form class="toolbar" style="margin: 0; flex: 2 1 320px" role="search" (submit)="$event.preventDefault(); applySearch(q.value)">
+    <input #q type="search" class="input" [value]="search() ?? ''" [placeholder]="'products.searchPlaceholder' | t" [attr.aria-label]="'admin.search' | t" />
+    <button type="submit" class="btn btn-outline btn-sm">{{ 'admin.search' | t }}</button>
+  </form>
+  <select class="select" [attr.aria-label]="'products.category' | t" (change)="setCategory(cat.value)" #cat>
+    <option value="" [selected]="!categoryValue()">{{ 'products.allCategories' | t }}</option>
+    @for (c of categories(); track c.id) {
+      <option [value]="c.id" [selected]="categoryValue() === c.id">{{ c.name }}</option>
+    }
+  </select>
+  <select class="select" [attr.aria-label]="'products.sortBy' | t" (change)="setSort(srt.value)" #srt>
+    <option value="" [selected]="sortValue() === ''">{{ 'products.sortDefault' | t }}</option>
+    <option value="namedesc" [selected]="sortValue() === 'namedesc'">{{ 'products.sortNameDesc' | t }}</option>
+    <option value="price" [selected]="sortValue() === 'price'">{{ 'products.sortPrice' | t }}</option>
+    <option value="pricedesc" [selected]="sortValue() === 'pricedesc'">{{ 'products.sortPriceDesc' | t }}</option>
+  </select>
+</div>
+
+@let r = result();
+@switch (r.status) {
+  @case ('loading') {
+    @for (i of skeletons; track i) {
+      <div class="skeleton row-skeleton"></div>
+    }
+  }
+  @case ('error') {
+    <app-state-message type="error" title="common.loadError" [message]="r.errorKey">
+      <button type="button" class="btn btn-outline" (click)="retry()">{{ 'common.retry' | t }}</button>
+    </app-state-message>
+  }
+  @case ('ready') {
+    @if (r.data.items.length) {
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>{{ 'admin.colImage' | t }}</th>
+              <th>{{ 'admin.colName' | t }}</th>
+              <th class="num">{{ 'admin.colPrice' | t }}</th>
+              <th class="num">{{ 'admin.colStock' | t }}</th>
+              <th>{{ 'admin.colActions' | t }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of r.data.items; track item.id) {
+              @let p = patched()[item.id] ?? item;
+              <tr [class.dim]="p.isDeleted">
+                <td>
+                  @if (p.imageUrl) {
+                    <img class="thumb" [src]="p.imageUrl" alt="" loading="lazy" />
+                  } @else {
+                    <span class="thumb" style="display: inline-block"></span>
+                  }
+                </td>
+                <td>
+                  <strong>{{ p.name }}</strong>
+                  @if (p.variantLabel) {
+                    <span class="muted small"> · {{ p.variantLabel }}</span>
+                  }
+                  <div class="muted small">#{{ p.id }} · {{ p.categoryName }}</div>
+                </td>
+                <td class="num"><app-price [value]="p.price" /></td>
+                <td class="num">
+                  @if (p.isDeleted) {
+                    <span class="badge badge-danger">{{ 'admin.deletedBadge' | t }}</span>
+                  } @else {
+                    <span class="badge" [class.badge-danger]="p.stock === 0" [class.badge-warning]="p.stock > 0 && p.stock <= 5" [class.badge-success]="p.stock > 5">{{ p.stock }}</span>
+                  }
+                </td>
+                <td>
+                  @if (p.isDeleted) {
+                    —
+                  } @else if (confirmDelete() === p.id) {
+                    <div class="confirm">
+                      <span class="small">{{ 'admin.deleteConfirm' | t: { name: p.name } }}</span>
+                      <button type="button" class="btn btn-danger btn-sm" [disabled]="busyId() === p.id" (click)="remove(p)">{{ 'admin.yesDelete' | t }}</button>
+                      <button type="button" class="btn btn-outline btn-sm" (click)="confirmDelete.set(null)">{{ 'admin.cancel' | t }}</button>
+                    </div>
+                  } @else {
+                    <div class="actions">
+                      <a class="btn btn-outline btn-sm" [routerLink]="['/admin/products', p.id, 'edit']">{{ 'admin.edit' | t }}</a>
+                      <button type="button" class="btn btn-outline btn-sm" [attr.aria-expanded]="stockFor() === p.id" (click)="stockFor.set(stockFor() === p.id ? null : p.id)">{{ 'admin.stock' | t }}</button>
+                      <button type="button" class="btn btn-outline btn-sm text-danger" (click)="confirmDelete.set(p.id)">{{ 'admin.delete' | t }}</button>
+                    </div>
+                  }
+                </td>
+              </tr>
+              @if (stockFor() === p.id) {
+                <tr>
+                  <td colspan="5">
+                    <app-stock-editor [product]="p" (updated)="onStockUpdated($event)" (closed)="stockFor.set(null)" />
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="pager">
+        <app-pagination [page]="pageIndex()" [totalPages]="r.data.totalPage" (pageChange)="goToPage($event)" />
+      </div>
+    } @else {
+      <app-state-message title="admin.noResults" />
+    }
+  }
+}

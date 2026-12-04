@@ -1,0 +1,23 @@
+/* ----- Categories ----- */
+.category-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--space-4); }
+.category-skeleton { height: 150px; border-radius: var(--radius-lg); }
+
+/* ----- Promo & CTA ----- */
+.promo, .cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-5);
+  padding: var(--space-6);
+  border-radius: var(--radius-lg);
+}
+.promo { background: var(--color-champagne); }
+.cta { margin-top: var(--space-7); background: var(--color-surface); border: 1px solid var(--color-border); }
+.promo h2, .cta h2 { font-size: var(--font-size-xl); margin-bottom: var(--space-1); }
+.promo p, .cta p { color: var(--color-muted); }
+
+/* ----- Responsive ----- */
+@media (max-width: 560px) {
+  .category-grid { grid-template-columns: repeat(2, 1fr); }
+  .promo, .cta { flex-direction: column; align-items: flex-start; padding: var(--space-5); }
+}

@@ -1,0 +1,51 @@
+@if (!url()) {
+  <div class="empty">{{ 'viewer.none' | t }}</div>
+} @else if (pdf()) {
+  <div class="bar">
+    <span class="muted small">PDF</span>
+    <a class="tool" [href]="url()" target="_blank" rel="noopener">{{ 'viewer.openTab' | t }} ↗</a>
+  </div>
+  <object class="pdf" [attr.data]="url()" type="application/pdf" [attr.aria-label]="'rx.yourPrescription' | t">
+    <div class="empty">
+      {{ 'viewer.pdfFallback' | t }}
+      <a class="btn btn-outline btn-sm" [href]="url()" target="_blank" rel="noopener">{{ 'viewer.openTab' | t }}</a>
+    </div>
+  </object>
+} @else {
+  <ng-template #tools>
+    <div class="bar" role="toolbar" [attr.aria-label]="'viewer.tools' | t">
+      <button type="button" class="tool" (click)="zoomBy(-0.25)" [disabled]="zoom() <= 0.5" [attr.aria-label]="'viewer.zoomOut' | t">−</button>
+      <span class="pct" aria-live="polite">{{ (zoom() * 100).toFixed(0) }}%</span>
+      <button type="button" class="tool" (click)="zoomBy(0.25)" [disabled]="zoom() >= 4" [attr.aria-label]="'viewer.zoomIn' | t">+</button>
+      <button type="button" class="tool" (click)="rotate()" [attr.aria-label]="'viewer.rotate' | t">⟳</button>
+      <button type="button" class="tool" (click)="reset()">{{ 'viewer.reset' | t }}</button>
+      <span class="grow"></span>
+      @if (full()) {
+        <button type="button" class="tool" (click)="closeFull()">{{ 'common.close' | t }} ✕</button>
+      } @else {
+        <button type="button" class="tool" (click)="openFull()">⤢ {{ 'viewer.full' | t }}</button>
+      }
+    </div>
+  </ng-template>
+
+  <ng-container [ngTemplateOutlet]="tools" />
+  <div class="stage">
+    @if (state() === 'loading') {
+      <div class="skeleton fill" aria-hidden="true"></div>
+    }
+    @if (state() === 'error') {
+      <div class="empty">
+        {{ 'viewer.failed' | t }}
+        <a class="btn btn-outline btn-sm" [href]="url()" target="_blank" rel="noopener">{{ 'viewer.openTab' | t }}</a>
+      </div>
+    }
+    <img [src]="url()" [alt]="'rx.yourPrescription' | t" [style.transform]="transform()" [hidden]="state() === 'error'" (load)="state.set('ready')" (error)="state.set('error')" />
+  </div>
+
+  <dialog #dialog class="full" (close)="full.set(false)">
+    <ng-container [ngTemplateOutlet]="tools" />
+    <div class="stage big">
+      <img [src]="url()" [alt]="'rx.yourPrescription' | t" [style.transform]="transform()" />
+    </div>
+  </dialog>
+}

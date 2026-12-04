@@ -1,0 +1,76 @@
+<section class="container page">
+  <app-breadcrumb [items]="breadcrumb" />
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">{{ 'rx.myTitle' | t }}</h1>
+      <p>{{ 'rx.myIntro' | t }}</p>
+    </div>
+    <div class="decide">
+      <select #st class="select" style="width: auto" [attr.aria-label]="'admin.colStatus' | t" (change)="setStatus(st.value)">
+        <option value="" [selected]="!statusValue()">{{ 'rx.allStatuses' | t }}</option>
+        @for (s of statuses; track s) {
+          <option [value]="s" [selected]="statusValue() === s">{{ statusKeys[s] | t }}</option>
+        }
+      </select>
+      <a routerLink="/prescriptions/new" class="btn btn-primary">+ {{ 'rx.newTitle' | t }}</a>
+    </div>
+  </div>
+
+  @let r = result();
+  @switch (r.status) {
+    @case ('loading') {
+      <div class="rx-list">
+        @for (i of [1, 2, 3]; track i) {
+          <div class="skeleton" style="height: 96px; border-radius: var(--radius-lg)"></div>
+        }
+      </div>
+    }
+    @case ('error') {
+      <app-state-message type="error" title="common.loadError" [message]="r.errorKey">
+        <button type="button" class="btn btn-outline" (click)="retry()">{{ 'common.retry' | t }}</button>
+      </app-state-message>
+    }
+    @case ('ready') {
+      @if (r.data.items.length) {
+        <div class="rx-list">
+          @for (p of r.data.items; track p.id) {
+            @let waiting = p.status === 'NeedsClarification' && !p.clarificationRespondedAt;
+            <a class="rx-card" [class.needs-reply]="waiting" [routerLink]="['/prescriptions', p.id]">
+              <span class="thumb" aria-hidden="true">
+                @if (p.prescriptionImageUrl && !isPdf(p.prescriptionImageUrl)) {
+                  <img [src]="p.prescriptionImageUrl" alt="" loading="lazy" />
+                } @else {
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6" /></svg>
+                }
+              </span>
+              <span class="meta">
+                <strong>{{ 'rx.number' | t: { id: p.id } }}</strong>
+                @if (validDate(p.createdAt); as created) {
+                  <span class="muted small">{{ created | localDate: 'datetime' }}</span>
+                }
+                @if (waiting) {
+                  <span class="reply-pill">{{ 'rxAlert.pill' | t }}</span>
+                } @else if (unreadFor(p.id); as n) {
+                  <span class="reply-pill msg">{{ 'rxAlert.unreadPill' | t: { n: n } }}</span>
+                } @else {
+                  <span class="muted small">{{ (p.status === 'NeedsClarification' && p.clarificationRespondedAt ? 'rxAlert.waitingPharmacist' : hints[p.status]) | t }}</span>
+                }
+              </span>
+              <span class="end">
+                <app-status-badge kind="prescription" [value]="p.status" />
+                @if (p.totalPrice; as total) {
+                  <app-price [value]="total" />
+                }
+              </span>
+            </a>
+          }
+        </div>
+        <app-pagination [page]="pageIndex()" [totalPages]="r.data.totalPage" (pageChange)="goToPage($event)" />
+      } @else {
+        <app-state-message title="rx.emptyTitle" message="rx.emptyHint">
+          <a routerLink="/prescriptions/new" class="btn btn-primary">{{ 'rx.newTitle' | t }}</a>
+        </app-state-message>
+      }
+    }
+  }
+</section>

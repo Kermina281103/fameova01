@@ -1,0 +1,94 @@
+<div class="head">
+  <h1>{{ 'admin.orders' | t }}</h1>
+</div>
+<p class="muted small note">{{ 'admin.ordersReadOnly' | t }}</p>
+
+@let q = query();
+<div class="toolbar">
+  <form class="toolbar" style="margin: 0; flex: 2 1 300px" role="search" (submit)="$event.preventDefault(); setFilter('search', s.value)">
+    <input #s type="search" class="input" [value]="q.search" [placeholder]="'admin.searchOrders' | t" [attr.aria-label]="'admin.search' | t" />
+    <button type="submit" class="btn btn-outline btn-sm">{{ 'admin.search' | t }}</button>
+  </form>
+  <form class="toolbar" style="margin: 0; flex: 1 1 200px" (submit)="$event.preventDefault(); setFilter('customerId', cid.value)">
+    <input #cid class="input" inputmode="numeric" dir="ltr" [value]="q.customerId ?? ''" [placeholder]="'admin.customerId' | t" [attr.aria-label]="'admin.customerId' | t" />
+    <button type="submit" class="btn btn-outline btn-sm">{{ 'admin.search' | t }}</button>
+  </form>
+</div>
+<div class="toolbar">
+  <select #os class="select" [attr.aria-label]="'admin.colStatus' | t" (change)="setFilter('orderStatus', os.value)">
+    <option value="" [selected]="!q.orderStatus">{{ 'admin.allStatuses' | t }}</option>
+    @for (v of orderStatuses; track v) {
+      <option [value]="v" [selected]="q.orderStatus === v">{{ orderKeys[v] | t }}</option>
+    }
+  </select>
+  <select #ps class="select" [attr.aria-label]="'admin.colPayment' | t" (change)="setFilter('paymentStatus', ps.value)">
+    <option value="" [selected]="!q.paymentStatus">{{ 'admin.allPayments' | t }}</option>
+    @for (v of paymentStatuses; track v) {
+      <option [value]="v" [selected]="q.paymentStatus === v">{{ paymentKeys[v] | t }}</option>
+    }
+  </select>
+  <select #pm class="select" [attr.aria-label]="'orders.method' | t" (change)="setFilter('paymentMethod', pm.value)">
+    <option value="" [selected]="!q.paymentMethod">{{ 'admin.allMethods' | t }}</option>
+    @for (v of paymentMethods; track v) {
+      <option [value]="v" [selected]="q.paymentMethod === v">{{ methodKeys[v] | t }}</option>
+    }
+  </select>
+  <select #so class="select" [attr.aria-label]="'products.sortBy' | t" (change)="setFilter('sort', so.value)">
+    <option value="" [selected]="q.sort === ''">{{ 'admin.sortDateAsc' | t }}</option>
+    <option value="total" [selected]="q.sort === 'total'">{{ 'admin.sortTotal' | t }}</option>
+    <option value="totaldesc" [selected]="q.sort === 'totaldesc'">{{ 'admin.sortTotalDesc' | t }}</option>
+    <option value="orderstatus" [selected]="q.sort === 'orderstatus'">{{ 'admin.sortStatus' | t }}</option>
+  </select>
+</div>
+
+@let r = result();
+@switch (r.status) {
+  @case ('loading') {
+    @for (i of skeletons; track i) {
+      <div class="skeleton row-skeleton"></div>
+    }
+  }
+  @case ('error') {
+    <app-state-message type="error" title="common.loadError" [message]="r.errorKey">
+      <button type="button" class="btn btn-outline" (click)="retry()">{{ 'common.retry' | t }}</button>
+    </app-state-message>
+  }
+  @case ('ready') {
+    @if (r.data.items.length) {
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>{{ 'admin.colId' | t }}</th>
+              <th>{{ 'admin.colCustomer' | t }}</th>
+              <th>{{ 'admin.colDate' | t }}</th>
+              <th>{{ 'admin.colStatus' | t }}</th>
+              <th class="num">{{ 'admin.colTotal' | t }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (o of r.data.items; track o.id) {
+              <tr>
+                <td><a class="order-link" [routerLink]="['/admin/orders', o.id]">#{{ o.id }}</a></td>
+                <td>{{ o.customerName ?? '—' }}</td>
+                <td class="muted">{{ o.orderDate | localDate: 'datetime' }}</td>
+                <td>
+                  <div class="actions">
+                    <app-status-badge kind="order" [value]="o.orderStatus" />
+                    <app-status-badge kind="payment" [value]="o.paymentStatus" />
+                  </div>
+                </td>
+                <td class="num"><app-price [value]="o.total" /></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="pager">
+        <app-pagination [page]="q.pageIndex" [totalPages]="r.data.totalPage" (pageChange)="goToPage($event)" />
+      </div>
+    } @else {
+      <app-state-message title="admin.noResults" />
+    }
+  }
+}

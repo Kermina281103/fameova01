@@ -1,0 +1,65 @@
+<div class="shell">
+  <aside class="side">
+    <div class="brand">
+      <a routerLink="/admin" aria-label="Famenova admin"><app-logo [height]="48" /></a>
+      <button
+        type="button"
+        class="menu-btn"
+        (click)="menuOpen.update((v) => !v)"
+        [attr.aria-expanded]="menuOpen()"
+        [attr.aria-label]="'admin.menu' | t">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+      </button>
+    </div>
+
+    <nav class="menu" [class.open]="menuOpen()" [attr.aria-label]="'admin.menu' | t">
+      @for (item of menu; track item.url) {
+        <a
+          [routerLink]="item.url"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: item.exact }"
+          (click)="menuOpen.set(false)">
+          {{ item.key | t }}
+          @if (item.url === '/admin/prescriptions' && rxAlerts.count() > 0) {
+            <span class="menu-badge" [attr.aria-label]="'adminAlert.unreadCount' | t: { n: rxAlerts.count() }">{{ rxAlerts.count() }}</span>
+          }
+        </a>
+      }
+      <hr />
+      <a routerLink="/settings/display">{{ 'display.title' | t }}</a>
+      <a routerLink="/">{{ 'admin.viewStore' | t }}</a>
+    </nav>
+  </aside>
+
+  <div class="body">
+    <header class="top">
+      <strong class="title">{{ 'admin.title' | t }}</strong>
+      <div class="top-actions">
+        <button type="button" class="btn btn-outline btn-sm" (click)="language.toggle()">{{ 'nav.switchLang' | t }}</button>
+        <span class="who">{{ auth.user()?.fullName }}</span>
+        <button type="button" class="btn btn-outline btn-sm" (click)="auth.logout()">{{ 'auth.logout' | t }}</button>
+      </div>
+    </header>
+
+    <main class="content">
+      <router-outlet />
+    </main>
+  </div>
+</div>
+
+<!-- Phones: the daily work in the thumb zone; "More" opens the full menu -->
+<nav class="admin-tabs" [attr.aria-label]="'admin.menu' | t">
+  @for (t of tabs; track t.url) {
+    <a [routerLink]="t.url" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: t.exact }" ariaCurrentWhenActive="page" (click)="menuOpen.set(false)">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path [attr.d]="t.icon" /></svg>
+      <span>{{ t.key | t }}</span>
+      @if (t.url === '/admin/prescriptions' && rxAlerts.count() > 0) {
+        <b class="tab-badge" aria-hidden="true">{{ rxAlerts.count() }}</b>
+      }
+    </a>
+  }
+  <button type="button" (click)="openMore()" [attr.aria-expanded]="menuOpen()">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+    <span>{{ 'tabs.more' | t }}</span>
+  </button>
+</nav>

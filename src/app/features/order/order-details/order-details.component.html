@@ -1,0 +1,103 @@
+<section class="container page">
+  @let s = state();
+
+  @if (s.status === 'loading') {
+    <div class="skeleton" style="height: 420px; border-radius: var(--radius-lg)"></div>
+  } @else if (s.status === 'error') {
+    @if (s.httpStatus === 404) {
+      <app-state-message title="orders.notFound">
+        <a routerLink="/orders" class="btn btn-primary">{{ 'orders.backToList' | t }}</a>
+      </app-state-message>
+    } @else {
+      <app-state-message type="error" title="common.loadError" [message]="s.errorKey">
+        <button type="button" class="btn btn-outline" (click)="retry()">{{ 'common.retry' | t }}</button>
+      </app-state-message>
+    }
+  } @else {
+    @let o = s.data;
+    <app-breadcrumb [items]="breadcrumb()" />
+
+    @if (placed()) {
+      <div class="placed" role="status">
+        <strong>{{ 'orders.placed' | t }}</strong>
+        <span>{{ 'orders.placedText' | t: { phone: o.phoneNumber } }}</span>
+      </div>
+    }
+
+    <header class="head">
+      <div>
+        <h1 class="page-title">{{ 'orders.order' | t: { id: o.id } }}</h1>
+        <span class="date">{{ o.orderDate | localDate: 'datetime' }}</span>
+      </div>
+      <div class="badges">
+        <app-status-badge kind="order" [value]="o.orderStatus" />
+        <app-status-badge kind="payment" [value]="o.paymentStatus" />
+      </div>
+    </header>
+
+    @if (actionError() !== null) {
+      <div class="alert alert-danger" role="alert">
+        {{ 'orders.actionFailed' | t }}
+        @if (actionError()) {
+          <small class="details" dir="ltr">{{ actionError() }}</small>
+        }
+      </div>
+    }
+
+    <div class="layout">
+      <!-- ===== Items ===== -->
+      <section class="box">
+        <h2>{{ 'orders.items' | t }}</h2>
+        <ul class="items">
+          @for (item of o.items; track item.productId) {
+            <li>
+              <a [routerLink]="['/products', item.productId]" class="item-name">{{ item.productName }}</a>
+              <span class="qty"><app-price [value]="item.unitPrice" /> × {{ item.quantity }}</span>
+              <app-price [value]="item.subTotal" />
+            </li>
+          }
+        </ul>
+        <dl class="totals">
+          <div><dt>{{ 'cart.subtotal' | t }}</dt><dd><app-price [value]="o.subtotal" /></dd></div>
+          <div><dt>{{ 'orders.deliveryFee' | t }}</dt><dd><app-price [value]="o.deliveryFee" /></dd></div>
+          <div class="grand"><dt>{{ 'orders.total' | t }}</dt><dd><app-price [value]="o.total" /></dd></div>
+        </dl>
+      </section>
+
+      <!-- ===== Side ===== -->
+      <aside class="side">
+        <section class="box">
+          <h2>{{ 'orders.address' | t }}</h2>
+          <p>{{ o.shippingAddress.street }}</p>
+          <p>{{ o.shippingAddress.city }}@if (o.shippingAddress.zipCode) { · {{ o.shippingAddress.zipCode }} }</p>
+          <p dir="ltr" class="phone">{{ o.phoneNumber }}</p>
+
+          <h2 class="spaced">{{ 'orders.method' | t }}</h2>
+          <p>{{ methodKey(o.paymentMethod) | t }}</p>
+        </section>
+
+        @if (o.canBePaid) {
+          <section class="box pay">
+            <h2>{{ 'orders.payTitle' | t }}</h2>
+            <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="pay(o, 'Card')">{{ 'orders.payCard' | t }}</button>
+            <button type="button" class="btn btn-outline" [disabled]="busy()" (click)="pay(o, 'CashOnDelivery')">{{ 'orders.payCash' | t }}</button>
+          </section>
+        }
+
+        @if (canCancel(o)) {
+          <section class="box">
+            @if (confirmingCancel()) {
+              <p>{{ 'orders.cancelConfirm' | t }}</p>
+              <div class="confirm">
+                <button type="button" class="btn btn-danger" [disabled]="busy()" (click)="cancel(o)">{{ 'orders.cancelYes' | t }}</button>
+                <button type="button" class="btn btn-outline" [disabled]="busy()" (click)="confirmingCancel.set(false)">{{ 'orders.cancelNo' | t }}</button>
+              </div>
+            } @else {
+              <button type="button" class="btn btn-outline danger" (click)="confirmingCancel.set(true)">{{ 'orders.cancel' | t }}</button>
+            }
+          </section>
+        }
+      </aside>
+    </div>
+  }
+</section>

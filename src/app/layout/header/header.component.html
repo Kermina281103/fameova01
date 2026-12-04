@@ -1,78 +1,127 @@
-<header class="header">
-  <div class="container header-inner">
-    <!-- Mobile only: opens/closes the nav -->
-    <button
-      type="button"
-      class="icon-btn menu-btn"
-      (click)="toggleMenu()"
-      [attr.aria-expanded]="menuOpen()"
-      aria-label="Menu"
-    >
-      <svg
-        width="22"
-        height="22"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="1.8"
-        stroke-linecap="round"
-      >
-        <path d="M4 7h16M4 12h16M4 17h16" />
-      </svg>
+<header class="site-header" [class.scrolled]="scrolled()">
+  <!-- ===================== Main bar ===================== -->
+  <div class="container bar">
+    <button type="button" class="icon-btn menu-btn" (click)="toggleMenu()" [attr.aria-expanded]="menuOpen()" aria-controls="mobile-drawer" [attr.aria-label]="'nav.menu' | t">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h10M4 17h16" /></svg>
     </button>
 
-    <a
-      routerLink="/"
-      class="logo-link"
-      (click)="closeMenu()"
-      aria-label="Famenova"
-    >
-      <span class="logo-text">Famenova</span>
+    <a routerLink="/" class="brand" aria-label="Famenova">
+      <span class="mark" aria-hidden="true"></span>
+      <span class="brand-text" aria-hidden="true">
+        <strong dir="ltr">FAME<span class="nova">NOVA</span></strong>
+        <small>{{ 'header.tagline' | t }}</small>
+      </span>
     </a>
 
-    <nav
-      class="nav"
-      [class.open]="menuOpen()"
-      aria-label="Main navigation"
-    >
-      <a
-        routerLink="/"
-        routerLinkActive="active"
-        [routerLinkActiveOptions]="{ exact: true }"
-        (click)="closeMenu()"
-        >Home</a
-      >
-      <a
-        routerLink="/products"
-        routerLinkActive="active"
-        (click)="closeMenu()"
-        >Products</a
-      >
-    </nav>
+    <app-header-search class="bar-search" />
 
     <div class="actions">
-      <button type="button" class="lang-btn" (click)="language.toggle()">
-        Switch language
+      @if (!auth.isAdmin()) {
+        <a routerLink="/prescriptions/new" class="rx-cta">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6" /><path d="M9 13h3a2 2 0 0 1 0 4H9v-6M12 17l3 3" /></svg>
+          <span>{{ 'header.uploadRx' | t }}</span>
+        </a>
+      }
+
+      <button type="button" class="lang" (click)="language.toggle()" [attr.aria-label]="'header.language' | t">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></svg>
+        <span>{{ 'nav.switchLang' | t }}</span>
       </button>
 
-      <a routerLink="/cart" class="icon-btn" aria-label="Cart">
-        <svg
-          width="22"
-          height="22"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.8"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
-          <path d="M3 6h18" />
-          <path d="M16 10a4 4 0 0 1-8 0" />
-        </svg>
+      <a routerLink="/settings/display" class="icon-btn ds-btn" [attr.aria-label]="'display.title' | t" [title]="'display.title' | t">
+        <span aria-hidden="true" class="ds-aa">A<small>A</small></span>
       </a>
 
-      <a routerLink="/login" class="btn btn-primary btn-sm login-btn">Login</a>
+      @if (auth.isCustomer()) {
+        <app-rx-bell />
+      }
+
+      <app-account-menu class="account" />
+
+      <a routerLink="/cart" routerLinkActive="active" class="icon-btn cart" [attr.aria-label]="'nav.cartCount' | t: { n: cart.count() }">
+        <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" /><path d="M3 6h18" /><path d="M16 10a4 4 0 0 1-8 0" /></svg>
+        @if (cart.count() > 0) {
+          <span class="cart-count" aria-hidden="true">{{ cart.count() > 99 ? '99+' : cart.count() }}</span>
+        }
+      </a>
     </div>
   </div>
+
+  <!-- ===================== Nav row (desktop) ===================== -->
+  <div class="nav-row">
+    <nav class="container nav" [attr.aria-label]="'nav.mainNav' | t">
+      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">{{ 'nav.home' | t }}</a>
+      <a routerLink="/products" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">{{ 'header.shopAll' | t }}</a>
+      @if (categories().length) {
+        <app-category-menu [categories]="categories()" />
+      }
+      @if (auth.isCustomer()) {
+        <a routerLink="/prescriptions" routerLinkActive="active">{{ 'rx.myTitle' | t }}</a>
+        <a routerLink="/orders" routerLinkActive="active">{{ 'nav.orders' | t }}</a>
+      }
+      @if (auth.isAdmin()) {
+        <a routerLink="/admin" class="admin-link">{{ 'nav.admin' | t }}</a>
+      }
+      <span class="nav-note">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.5 9.5 8 11 4.5-1.5 8-6 8-11V5l-8-3Z" /><path d="m9 12 2 2 4-4" /></svg>
+        {{ 'home.benefitPharmacist' | t }}
+      </span>
+    </nav>
+  </div>
 </header>
+
+<!-- ===================== Mobile drawer ===================== -->
+@if (menuOpen()) {
+  <div class="backdrop" (click)="closeMenu()" aria-hidden="true"></div>
+}
+<aside id="mobile-drawer" class="drawer" [class.open]="menuOpen()" [attr.aria-hidden]="!menuOpen()" [attr.inert]="menuOpen() ? null : ''" [attr.aria-label]="'nav.menu' | t">
+  <div class="drawer-head">
+    <span class="brand">
+      <span class="mark" aria-hidden="true"></span>
+      <span class="brand-text" aria-hidden="true"><strong dir="ltr">FAME<span class="nova">NOVA</span></strong></span>
+    </span>
+    <button type="button" class="icon-btn" (click)="closeMenu()" [attr.aria-label]="'common.close' | t">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
+    </button>
+  </div>
+
+  <app-header-search inputId="drawer-search" (searched)="closeMenu()" />
+
+  <nav class="drawer-nav" [attr.aria-label]="'nav.mainNav' | t">
+    <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">{{ 'nav.home' | t }}</a>
+    <a routerLink="/products" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">{{ 'header.shopAll' | t }}</a>
+    @if (!auth.isAdmin()) {
+      <a routerLink="/prescriptions/new" class="drawer-cta">{{ 'header.uploadRx' | t }}</a>
+    }
+    @if (categories().length) {
+      <p class="drawer-label">{{ 'header.categories' | t }}</p>
+      @for (c of categories(); track c.id) {
+        <a class="sub" [routerLink]="['/products']" [queryParams]="{ categoryId: c.id }">{{ c.name }}</a>
+      }
+    }
+    <p class="drawer-label">{{ 'nav.account' | t }}</p>
+    @if (auth.isLoggedIn()) {
+      <a routerLink="/account" routerLinkActive="active">{{ 'nav.account' | t }}</a>
+      @if (auth.isCustomer()) {
+        <a routerLink="/orders" routerLinkActive="active">{{ 'nav.orders' | t }}</a>
+        <a routerLink="/prescriptions" routerLinkActive="active">{{ 'rx.myTitle' | t }}</a>
+      }
+      @if (auth.isAdmin()) {
+        <a routerLink="/admin">{{ 'nav.admin' | t }}</a>
+      }
+      <button type="button" class="out" (click)="logout()">{{ 'auth.logout' | t }}</button>
+    } @else if (auth.status() === 'anonymous') {
+      <a routerLink="/login" routerLinkActive="active">{{ 'nav.login' | t }}</a>
+      <a routerLink="/register" routerLinkActive="active">{{ 'nav.register' | t }}</a>
+    }
+  </nav>
+
+  <a routerLink="/settings/display" class="drawer-lang" (click)="closeMenu()">
+    <span aria-hidden="true" class="ds-aa">A<small>A</small></span>
+    {{ 'display.title' | t }}
+  </a>
+  <button type="button" class="drawer-lang" (click)="language.toggle()">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></svg>
+    {{ 'nav.switchLang' | t }}
+  </button>
+</aside>

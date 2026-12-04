@@ -1,0 +1,14 @@
+.mobile-send { display: none; }
+@media (max-width: 760px) {
+  .page { padding-bottom: 140px; }
+  /* the sidebar keeps the steps; its buttons move to the fixed bar */
+  .sticky-summary > .btn { display: none; }
+  .mobile-send {
+    position: fixed; inset-inline: 0; bottom: calc(68px + env(safe-area-inset-bottom)); z-index: 30;
+    display: grid; gap: 4px; padding: var(--space-3) var(--space-4) calc(var(--space-3) + 22px);
+    background: var(--color-surface); border-top: 1px solid var(--color-border);
+    box-shadow: 0 -6px 18px rgba(83, 56, 43, 0.08); text-align: center;
+  }
+  .mobile-send .btn { width: 100%; min-height: 54px; font-size: var(--font-size-lg); }
+  .mobile-send span { color: var(--color-muted); font-size: var(--font-size-xs); }
+}

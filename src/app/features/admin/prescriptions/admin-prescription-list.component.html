@@ -1,0 +1,134 @@
+<div class="head">
+  <div>
+    <h1>{{ 'admin.prescriptions' | t }}</h1>
+    <p class="muted small">{{ 'rxAdmin.listHint' | t }}</p>
+  </div>
+  <form class="confirm" (submit)="$event.preventDefault(); openById(idBox.value)">
+    <input #idBox class="input" style="width: 140px" inputmode="numeric" dir="ltr" [placeholder]="'rxAdmin.openById' | t" [attr.aria-label]="'rxAdmin.openById' | t" />
+    <button type="submit" class="btn btn-outline btn-sm">{{ 'rxAdmin.open' | t }}</button>
+  </form>
+</div>
+
+<!-- one tap to what needs attention (each chip = existing status / replied filters) -->
+<div class="quick-chips" role="group" [attr.aria-label]="'rxq.label' | t">
+  @for (c of chips; track c.key) {
+    <button type="button" class="qchip" [attr.aria-pressed]="isChip(c)" (click)="useChip(c)">{{ c.key | t }}</button>
+  }
+</div>
+
+<div class="toolbar">
+  <form class="toolbar" style="margin: 0; flex: 2 1 320px" role="search" (submit)="$event.preventDefault(); applySearch(q.value)">
+    <input #q type="search" class="input" [value]="search() ?? ''" [placeholder]="'admin.searchOrders' | t" [attr.aria-label]="'admin.search' | t" />
+    <button type="submit" class="btn btn-outline btn-sm">{{ 'admin.search' | t }}</button>
+  </form>
+  <select #st class="select" [attr.aria-label]="'admin.colStatus' | t" (change)="setFilter('status', st.value)">
+    <option value="" [selected]="!statusValue()">{{ 'rx.allStatuses' | t }}</option>
+    @for (s of statuses; track s) {
+      <option [value]="s" [selected]="statusValue() === s">{{ statusKeys[s] | t }}</option>
+    }
+  </select>
+  <select #rep class="select" [attr.aria-label]="'rxAdmin.replied' | t" (change)="setFilter('replied', rep.value)">
+    <option value="" [selected]="repliedValue() === null">{{ 'rxAdmin.anyReply' | t }}</option>
+    <option value="yes" [selected]="repliedValue() === true">{{ 'rxAdmin.replied' | t }}</option>
+  </select>
+  <select #srt class="select" [attr.aria-label]="'products.sortBy' | t" (change)="setFilter('sort', srt.value)">
+    <option value="createdondesc" [selected]="sortValue() === 'createdondesc'">{{ 'rxAdmin.sortNewest' | t }}</option>
+    <option value="createdon" [selected]="sortValue() === 'createdon'">{{ 'admin.sortDateAsc' | t }}</option>
+    <option value="totalpricedesc" [selected]="sortValue() === 'totalpricedesc'">{{ 'admin.sortTotalDesc' | t }}</option>
+    <option value="status" [selected]="sortValue() === 'status'">{{ 'admin.colStatus' | t }}</option>
+  </select>
+</div>
+
+@let r = result();
+@switch (r.status) {
+  @case ('loading') {
+    @for (i of skeletons; track i) {
+      <div class="skeleton row-skeleton"></div>
+    }
+  }
+  @case ('error') {
+    <app-state-message type="error" title="common.loadError" [message]="r.errorKey">
+      <button type="button" class="btn btn-outline" (click)="retry()">{{ 'common.retry' | t }}</button>
+    </app-state-message>
+  }
+  @case ('ready') {
+    @if (r.data.items.length) {
+      <!-- phones: one card per prescription, the next step written on it -->
+      <ul class="rx-cards">
+        @for (p of r.data.items; track p.id) {
+          @let st = stageOf(p);
+          <li>
+            <a class="rx-card" [class.urgent]="st === 'received' || (p.status === 'NeedsClarification' && p.clarificationRespondedAt)" [routerLink]="['/admin/prescriptions', p.id]">
+              <app-rx-document [url]="p.prescriptionImageUrl" [compact]="true" />
+              <span class="info">
+                <span class="top"><strong>#{{ p.id }} · {{ p.customerName ?? '—' }}</strong><small>{{ ago(p.createdAt) }}</small></span>
+                <span class="small muted">{{ fulfillmentLabels[st] | t }}</span>
+                @if (rxAlerts.byId().get(p.id); as unread) {
+                  <span class="small text-danger">● {{ 'adminAlert.unreadRow' | t: { n: unread.count } }}</span>
+                }
+                <span class="next">{{ nextKeys[st] | t }}</span>
+              </span>
+            </a>
+          </li>
+        }
+      </ul>
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>{{ 'admin.colId' | t }}</th>
+              <th>{{ 'rxAdmin.file' | t }}</th>
+              <th>{{ 'admin.colCustomer' | t }}</th>
+              <th>{{ 'admin.colDate' | t }}</th>
+              <th>{{ 'admin.colStatus' | t }}</th>
+              <th class="num">{{ 'admin.colTotal' | t }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (p of r.data.items; track p.id) {
+              <tr>
+                <td>
+                  <a class="order-link" [routerLink]="['/admin/prescriptions', p.id]">#{{ p.id }}</a>
+                  @if (rxAlerts.byId().get(p.id); as unread) {
+                    <div><span class="badge badge-danger" style="margin-top: 4px">{{ 'adminAlert.unreadRow' | t: { n: unread.count } }}</span></div>
+                  }
+                </td>
+                <td><app-rx-document [url]="p.prescriptionImageUrl" [compact]="true" /></td>
+                <td>
+                  {{ p.customerName ?? '—' }}
+                  @if (p.phoneNumber) {
+                    <div class="muted small" dir="ltr">{{ p.phoneNumber }}</div>
+                  }
+                </td>
+                <td class="small">{{ validDate(p.createdAt) ? (p.createdAt | localDate: 'datetime') : '—' }}</td>
+                <td>
+                  <app-status-badge kind="prescription" [value]="p.status" />
+                  @if (p.status === 'NeedsClarification' && p.clarificationRespondedAt) {
+                    <div><span class="badge badge-success" style="margin-top: 4px">{{ 'rxAdmin.customerReplied' | t }}</span></div>
+                  }
+                </td>
+                <td class="num">
+                  @if (p.totalPrice; as total) {
+                    <app-price [value]="total" />
+                  } @else {
+                    —
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="pager">
+        <app-pagination [page]="pageIndex()" [totalPages]="r.data.totalPage" (pageChange)="goToPage($event)" />
+      </div>
+    } @else if (!listFixed) {
+      <div class="alert alert-warning" role="status">
+        {{ 'rxAdmin.listUnavailable' | t }}
+        <small class="details">{{ 'rxAdmin.listUnavailableHint' | t }}</small>
+      </div>
+    } @else {
+      <app-state-message title="admin.noResults" />
+    }
+  }
+}

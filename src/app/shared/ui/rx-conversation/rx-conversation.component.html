@@ -1,0 +1,118 @@
+<div class="head">
+  <h2>{{ (viewer() === 'Customer' ? 'chat.title' : 'chat.titleAdmin') | t }}</h2>
+  <span class="muted small">{{ (viewer() === 'Customer' ? 'chat.subtitleCustomer' : 'chat.subtitlePharmacist') | t }}</span>
+</div>
+
+@switch (state()) {
+  @case ('loading') {
+    <div class="skeleton" style="height: 140px; border-radius: var(--radius-md)"></div>
+  }
+  @case ('error') {
+    <div class="alert alert-danger" role="alert">
+      {{ 'common.loadError' | t }}
+      <button type="button" class="btn btn-outline btn-sm" (click)="retry()">{{ 'common.retry' | t }}</button>
+    </div>
+  }
+  @case ('unavailable') {
+    <div class="alert alert-warning" role="status">{{ 'chat.notAvailable' | t }}</div>
+  }
+  @case ('ready') {
+    <ol #list class="thread" [attr.aria-label]="'chat.title' | t" aria-live="polite">
+      @for (m of messages(); track m.id) {
+        @if (m.id === firstUnreadId()) {
+          <li class="divider" aria-hidden="true"><span>{{ 'chat.newMessages' | t }}</span></li>
+        }
+        @if (m.kind === 'StatusUpdate') {
+          @let ev = eventKey(m);
+          <li class="event" [class.sale]="m.body === 'SaleCompleted'">
+            <span>{{ ev ? (ev | t) : m.body }}</span>
+            <time [attr.datetime]="m.sentAtUtc">{{ m.sentAtUtc | localDate: 'datetime' }}</time>
+          </li>
+        } @else {
+        @let mine = isMine(m);
+        @let kind = kindKey(m);
+        <li class="msg" [class.mine]="mine" [class.pharmacist]="m.sender === 'Pharmacist'" [class.question]="m.kind === 'ClarificationRequest'">
+          <div class="meta">
+            <strong>{{ senderKey(m) | t }}</strong>
+            @if (kind) {
+              <span class="tag">{{ kind | t }}</span>
+            }
+          </div>
+          @if (m.body) {
+            <p class="body">{{ m.body }}</p>
+          }
+          @if (m.attachmentUrl) {
+            <app-rx-document [url]="m.attachmentUrl" [compact]="true" />
+          }
+          <div class="time">
+            <time [attr.datetime]="m.sentAtUtc">{{ m.sentAtUtc | localDate: 'datetime' }}</time>
+            @if (mine) {
+              <span class="seen" [class.yes]="!!m.readAtUtc">{{ (m.readAtUtc ? 'chat.seen' : 'chat.sent') | t }}</span>
+            }
+          </div>
+        </li>
+        }
+      } @empty {
+        <li class="empty muted small">{{ (viewer() === 'Customer' ? 'chat.emptyCustomer' : 'chat.emptyPharmacist') | t }}</li>
+      }
+    </ol>
+
+    @if (closed()) {
+      <p class="muted small closed">{{ 'chat.closed' | t }}</p>
+    } @else {
+      <form class="composer" (submit)="$event.preventDefault(); send()" novalidate>
+        <label class="sr-only" for="chat-box-{{ prescriptionId() }}">{{ (answering() ? 'chat.answerLabel' : 'chat.messageLabel') | t }}</label>
+        <textarea
+          #box
+          id="chat-box-{{ prescriptionId() }}"
+          class="input"
+          rows="2"
+          [attr.maxlength]="maxBody"
+          [placeholder]="(answering() ? 'chat.answerPlaceholder' : 'chat.placeholder') | t"
+          [value]="text()"
+          (input)="text.set($any($event.target).value)"
+          (keydown)="onKey($event)"></textarea>
+
+        @if (file(); as f) {
+          <div class="file-chip">
+            <span dir="ltr">{{ f.name }}</span>
+            <button type="button" class="x" (click)="file.set(null)" [attr.aria-label]="'chat.removeFile' | t">×</button>
+          </div>
+        }
+        @if (fileError()) {
+          <span class="text-danger small">{{ 'rx.fileInvalid' | t }}</span>
+        }
+
+        <div class="bar">
+          <label class="attach" [class.disabled]="asQuestion()" [title]="'chat.attachHint' | t">
+            <input class="sr-only" type="file" [accept]="accept" [disabled]="asQuestion()" (change)="pickFile($any($event.target))" />
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5" /></svg>
+            <span>{{ 'chat.attach' | t }}</span>
+          </label>
+          @if (canAsk()) {
+            <label class="check small">
+              <input type="checkbox" [checked]="asQuestion()" (change)="asQuestion.set($any($event.target).checked)" />
+              {{ 'chat.asQuestion' | t }}
+            </label>
+          }
+          <span class="hint muted">{{ 'chat.ctrlEnter' | t }}</span>
+          <button type="submit" class="btn btn-primary btn-sm" [disabled]="!canSend()">
+            {{ (sending() ? 'rx.sending' : asQuestion() ? 'chat.sendQuestion' : 'chat.send') | t }}
+          </button>
+        </div>
+        @if (asQuestion()) {
+          <span class="muted small">{{ 'chat.asQuestionHint' | t }}</span>
+        }
+
+        @if (sendError(); as e) {
+          <div class="alert alert-danger" role="alert">
+            {{ e | t }}
+            @if (sendErrorText()) {
+              <small class="details" dir="ltr">{{ sendErrorText() }}</small>
+            }
+          </div>
+        }
+      </form>
+    }
+  }
+}

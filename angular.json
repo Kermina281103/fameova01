@@ -39,7 +39,7 @@
               "budgets": [
                 {
                   "type": "initial",
-                  "maximumWarning": "500kb",
+                  "maximumWarning": "550kb",
                   "maximumError": "1mb"
                 },
                 {
@@ -78,12 +78,10 @@
         },
         "test": {
           "builder": "@angular/build:karma",
-          "options": {
-            "polyfills": [
-              "zone.js",
-              "zone.js/testing"
-            ],
-            "tsConfig": "tsconfig.spec.json",
+         "options": {
+    "tsConfig": "tsconfig.spec.json"
+         ,
+            
             "assets": [
               "src/favicon.ico",
               "src/assets"

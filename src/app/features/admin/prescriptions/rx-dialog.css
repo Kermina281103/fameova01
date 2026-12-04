@@ -1,0 +1,13 @@
+.confirm-dialog { width: min(480px, 92vw); padding: var(--space-5); border: 0; border-radius: var(--radius-lg); }
+.confirm-dialog::backdrop { background: rgba(40, 25, 18, 0.45); }
+.confirm-dialog h2 { margin-top: 0; color: #9a6450; }
+.confirm-dialog textarea { width: 100%; }
+.dlg-items { display: grid; gap: 4px; max-height: 220px; overflow: auto; margin: var(--space-2) 0; padding: 0; list-style: none; }
+.dlg-items li, .dlg-total, .dlg-fee { display: flex; justify-content: space-between; gap: var(--space-2); }
+.dlg-total { padding: var(--space-2) 0; border-top: 1px solid #e9e1da; font-weight: 800; }
+.dlg-btns { display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-3); }
+.action-bar { position: sticky; bottom: var(--space-2); z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); background: #fff; border-color: #c99a87; box-shadow: 0 6px 24px rgba(154, 100, 80, 0.15); }
+.action-bar .btns { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.action-bar .block { flex-basis: 100%; margin: 0; }
+.warn-note { color: var(--color-warning); }
+@media (max-width: 640px) { .action-bar { bottom: 0; border-radius: 0; } .action-bar .btns { width: 100%; } .action-bar .btns .btn { flex: 1 1 auto; } }

@@ -1,6 +1,6 @@
-import { Injectable, computed, effect, inject, signal } from '@angular/core';
+import { DOCUMENT, Injectable, PLATFORM_ID, computed, effect, inject, signal } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
 import { TRANSLATIONS, TranslationKey } from './translations';
-import { DOCUMENT } from '@angular/common';
 
 export type Lang = 'ar' | 'en';
 
@@ -10,8 +10,15 @@ const STORAGE_KEY = 'famenova.lang';
 export class LanguageService {
   private readonly document = inject(DOCUMENT);
 
-  /** The current language. The only "source of truth". */
-  readonly lang = signal<Lang>(readSavedLang());
+  /** true in the browser, false on the SSR server / during prerender */
+  private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+
+  /**
+   * The current language. The only "source of truth".
+   * Server / prerender: always 'ar' (there is no localStorage there).
+   * Browser: the saved choice, or 'ar' the first time.
+   */
+  readonly lang = signal<Lang>(this.isBrowser ? readSavedLang() : 'ar');
 
   /** Derived from lang: never set it directly. */
   readonly dir = computed(() => (this.lang() === 'ar' ? 'rtl' : 'ltr'));
@@ -22,10 +29,9 @@ export class LanguageService {
       const html = this.document.documentElement;
       html.lang = this.lang();
       html.dir = this.dir();
-      try {
-        localStorage.setItem(STORAGE_KEY, this.lang());
-      } catch {
-        // storage blocked (private mode): the app still works
+
+      if (this.isBrowser) {
+        saveLang(this.lang());
       }
     });
   }
@@ -50,6 +56,14 @@ function readSavedLang(): Lang {
   try {
     return localStorage.getItem(STORAGE_KEY) === 'en' ? 'en' : 'ar';
   } catch {
-    return 'ar';
+    return 'ar'; // storage blocked (private mode)
+  }
+}
+
+function saveLang(lang: Lang): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, lang);
+  } catch {
+    // storage blocked: the app still works, the choice just isn't remembered
   }
 }

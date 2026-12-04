@@ -1,0 +1,109 @@
+<section class="container page">
+  <app-breadcrumb [items]="breadcrumb" />
+  <h1 class="page-title">{{ 'checkout.title' | t }}</h1>
+
+  @if (cart.loading()) {
+    <div class="skeleton" style="height: 320px; margin-top: var(--space-5)"></div>
+  } @else if (cart.isEmpty() && !placing()) {
+    <app-state-message title="cart.empty" message="cart.emptyHint">
+      <a routerLink="/products" class="btn btn-primary">{{ 'home.shopNow' | t }}</a>
+    </app-state-message>
+  } @else {
+    <form class="layout" [formGroup]="form" (ngSubmit)="placeOrder()" novalidate>
+      <div class="main">
+        <!-- ===== Address ===== -->
+        <fieldset class="box">
+          <legend>{{ 'checkout.address' | t }}</legend>
+
+          @let streetError = errorMessage(form.controls.street);
+          <div class="field">
+            <label for="co-street">{{ 'checkout.street' | t }}</label>
+            <input id="co-street" class="input" autocomplete="street-address" formControlName="street" [class.invalid]="streetError" [attr.aria-invalid]="!!streetError" />
+            @if (streetError) {
+              <span class="error">{{ streetError.key | t: streetError.params }}</span>
+            }
+          </div>
+
+          <div class="row-2">
+            @let cityError = errorMessage(form.controls.city);
+            <div class="field">
+              <label for="co-city">{{ 'checkout.city' | t }}</label>
+              <input id="co-city" class="input" autocomplete="address-level2" formControlName="city" [class.invalid]="cityError" [attr.aria-invalid]="!!cityError" />
+              @if (cityError) {
+                <span class="error">{{ cityError.key | t: cityError.params }}</span>
+              }
+            </div>
+
+            @let zipError = errorMessage(form.controls.zipCode, 'validation.zip');
+            <div class="field">
+              <label for="co-zip">{{ 'checkout.zip' | t }}</label>
+              <input id="co-zip" class="input" dir="ltr" inputmode="numeric" autocomplete="postal-code" formControlName="zipCode" [class.invalid]="zipError" [attr.aria-invalid]="!!zipError" />
+              @if (zipError) {
+                <span class="error">{{ zipError.key | t }}</span>
+              }
+            </div>
+          </div>
+
+          @let phoneError = errorMessage(form.controls.phoneNumber, 'validation.phone');
+          <div class="field">
+            <label for="co-phone">{{ 'checkout.phone' | t }}</label>
+            <input id="co-phone" class="input" type="tel" dir="ltr" inputmode="numeric" autocomplete="tel" placeholder="01xxxxxxxxx" formControlName="phoneNumber" [class.invalid]="phoneError" [attr.aria-invalid]="!!phoneError" />
+            @if (phoneError) {
+              <span class="error">{{ phoneError.key | t }}</span>
+            }
+          </div>
+        </fieldset>
+
+        <!-- ===== Payment method ===== -->
+        <fieldset class="box">
+          <legend>{{ 'checkout.payment' | t }}</legend>
+          <label class="option" [class.selected]="form.controls.paymentMethod.value === 'CashOnDelivery'">
+            <input type="radio" formControlName="paymentMethod" value="CashOnDelivery" />
+            <span>
+              <strong>{{ 'status.method.CashOnDelivery' | t }}</strong>
+              <small>{{ 'checkout.codHint' | t }}</small>
+            </span>
+          </label>
+          <label class="option" [class.selected]="form.controls.paymentMethod.value === 'Card'">
+            <input type="radio" formControlName="paymentMethod" value="Card" />
+            <span>
+              <strong>{{ 'status.method.Card' | t }}</strong>
+              <small>{{ 'checkout.cardHint' | t }}</small>
+            </span>
+          </label>
+        </fieldset>
+      </div>
+
+      <!-- ===== Summary ===== -->
+      <aside class="summary">
+        <h2>{{ 'cart.summary' | t }}</h2>
+        <ul class="lines">
+          @for (item of cart.items(); track item.id) {
+            <li>
+              <span class="line-name">{{ item.productName }} <small>× {{ item.quantity }}</small></span>
+              <app-price [value]="item.price * item.quantity" />
+            </li>
+          }
+        </ul>
+        <div class="total">
+          <span>{{ 'cart.subtotal' | t }}</span>
+          <app-price [value]="cart.subtotal()" />
+        </div>
+        <p class="note">{{ 'checkout.deliveryNote' | t }}</p>
+
+        @if (failure() !== null) {
+          <div class="alert alert-danger" role="alert">
+            {{ 'checkout.failed' | t }}
+            @if (failure()) {
+              <small class="details" dir="ltr">{{ failure() }}</small>
+            }
+          </div>
+        }
+
+        <button type="submit" class="btn btn-primary btn-lg" [disabled]="placing()">
+          {{ (placing() ? 'checkout.placing' : 'checkout.placeOrder') | t }}
+        </button>
+      </aside>
+    </form>
+  }
+</section>

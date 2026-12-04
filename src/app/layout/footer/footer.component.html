@@ -1,28 +1,15 @@
-<footer class="footer">
-  <div class="container footer-grid">
-    <div class="brand">
-      <app-logo [height]="120" />
-      <p>{{ 'footer.about' | t }}</p>
-    </div>
-
-    <div>
-      <h3>{{ 'footer.shop' | t }}</h3>
-      <ul>
-        <li><a routerLink="/products">{{ 'footer.allProducts' | t }}</a></li>
-      </ul>
-    </div>
-
     <div>
       <h3>{{ 'footer.account' | t }}</h3>
       <ul>
-        <li><a routerLink="/login">{{ 'nav.login' | t }}</a></li>
-        <li><a routerLink="/cart">{{ 'nav.cart' | t }}</a></li>
+        @if (auth.isLoggedIn()) {
+          <li><a routerLink="/account">{{ 'nav.account' | t }}</a></li>
+          @if (auth.isCustomer()) {
+            <li><a routerLink="/orders">{{ 'nav.orders' | t }}</a></li>
+            <li><a routerLink="/cart">{{ 'nav.cart' | t }}</a></li>
+          }
+        } @else {
+          <li><a routerLink="/login">{{ 'nav.login' | t }}</a></li>
+          <li><a routerLink="/register">{{ 'nav.register' | t }}</a></li>
+        }
       </ul>
     </div>
-  </div>
-
-  <div class="container bottom">
-    <span>© {{ year }} Famenova · {{ 'footer.rights' | t }}</span>
-    <span class="tagline">{{ 'footer.tagline' | t }}</span>
-  </div>
-</footer>

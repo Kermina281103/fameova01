@@ -1,0 +1,51 @@
+<section class="container page auth">
+  <div class="card">
+    <h1>{{ 'auth.verifyTitle' | t }}</h1>
+    <p class="subtitle">{{ 'auth.verifySubtitle' | t }}</p>
+
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      @let emailError = errorMessage(form.controls.email);
+      <div class="field">
+        <label for="otp-email">{{ 'auth.email' | t }}</label>
+        <input id="otp-email" class="input" type="email" dir="ltr" autocomplete="email" formControlName="email" [class.invalid]="emailError" [attr.aria-invalid]="!!emailError" />
+        @if (emailError) {
+          <span class="error">{{ emailError.key | t: emailError.params }}</span>
+        }
+      </div>
+
+      @let codeError = errorMessage(form.controls.code, 'validation.code');
+      <div class="field">
+        <label for="otp-code">{{ 'auth.code' | t }}</label>
+        <input
+          id="otp-code"
+          class="input code-input"
+          dir="ltr"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+          maxlength="6"
+          formControlName="code"
+          [class.invalid]="codeError"
+          [attr.aria-invalid]="!!codeError" />
+        @if (codeError) {
+          <span class="error">{{ codeError.key | t: codeError.params }}</span>
+        }
+      </div>
+
+      @if (errorKey(); as key) {
+        <p class="alert alert-danger" role="alert">{{ key | t }}</p>
+      }
+
+      <button type="submit" class="btn btn-primary submit" [disabled]="submitting()">{{ 'auth.verifyBtn' | t }}</button>
+    </form>
+
+    <p class="switch">
+      @if (cooldown.remaining() > 0) {
+        {{ 'auth.resendIn' | t: { n: cooldown.remaining() } }}
+      } @else {
+        <button type="button" class="link-btn switch-link" (click)="resend()">{{ 'auth.resend' | t }}</button>
+      }
+      ·
+      <a routerLink="/login">{{ 'nav.login' | t }}</a>
+    </p>
+  </div>
+</section>

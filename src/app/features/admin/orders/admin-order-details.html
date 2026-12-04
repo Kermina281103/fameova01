@@ -1,0 +1,118 @@
+<div class="head">
+  <h1>{{ 'orders.order' | t: { id: id() } }}</h1>
+  <a routerLink="/admin/orders" class="btn btn-outline btn-sm">{{ 'orders.backToList' | t }}</a>
+</div>
+
+@let s = state();
+@switch (s.status) {
+  @case ('loading') {
+    <div class="skeleton" style="height: 360px; border-radius: var(--radius-lg)"></div>
+  }
+  @case ('error') {
+    @if (s.httpStatus === 404) {
+      <app-state-message title="orders.notFound" />
+    } @else {
+      <app-state-message type="error" title="common.loadError" [message]="s.errorKey">
+        <button type="button" class="btn btn-outline" (click)="retry()">{{ 'common.retry' | t }}</button>
+      </app-state-message>
+    }
+  }
+  @case ('ready') {
+    @let o = s.data;
+    <div class="meta">
+      <span class="muted small">{{ o.orderDate | localDate: 'datetime' }}</span>
+      <app-status-badge kind="order" [value]="o.orderStatus" />
+      <app-status-badge kind="payment" [value]="o.paymentStatus" />
+    </div>
+
+    <div class="layout">
+      <section class="panel">
+        <h2>{{ 'orders.items' | t }}</h2>
+        <div class="table-wrap">
+          <table class="table">
+            <tbody>
+              @for (item of o.items; track item.productId) {
+                <tr>
+                  <td>
+                    <a [routerLink]="['/admin/products', item.productId, 'edit']">{{ item.productName }}</a>
+                    <div class="muted small">#{{ item.productId }}</div>
+                  </td>
+                  <td class="num muted"><app-price [value]="item.unitPrice" /> × {{ item.quantity }}</td>
+                  <td class="num"><app-price [value]="item.subTotal" /></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <dl class="facts">
+          <div><dt>{{ 'cart.subtotal' | t }}</dt><dd><app-price [value]="o.subtotal" /></dd></div>
+          <div><dt>{{ 'orders.deliveryFee' | t }}</dt><dd><app-price [value]="o.deliveryFee" /></dd></div>
+          <div class="grand"><dt>{{ 'orders.total' | t }}</dt><dd><app-price [value]="o.total" /></dd></div>
+        </dl>
+      </section>
+
+      <aside class="side">
+        <section class="panel actions-panel">
+          <h2>{{ 'adminOrder.actionsTitle' | t }}</h2>
+          @if (confirming(); as c) {
+            <div class="alert alert-warning">{{ confirmKey(c, o) | t }}</div>
+            <div class="confirm">
+              <button type="button" class="btn btn-danger btn-sm" [disabled]="busy()" (click)="act(c)">{{ 'adminOrder.confirmYes' | t }}</button>
+              <button type="button" class="btn btn-outline btn-sm" [disabled]="busy()" (click)="confirming.set(null)">{{ 'admin.cancel' | t }}</button>
+            </div>
+          } @else {
+            @if (rules.canShip(o)) {
+              <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="act('ship')">{{ 'adminOrder.ship' | t }}</button>
+            }
+            @if (rules.canDeliver(o)) {
+              <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="act('deliver')">{{ 'adminOrder.deliver' | t }}</button>
+              @if (o.paymentMethod === 'CashOnDelivery') {
+                <p class="muted small">{{ 'adminOrder.deliverCodHint' | t }}</p>
+              }
+            }
+            @if (rules.canMarkRefunded(o)) {
+              <p class="alert alert-info">{{ 'adminOrder.refundHint' | t }}</p>
+              <button type="button" class="btn btn-outline" [disabled]="busy()" (click)="confirming.set('markRefunded')">{{ 'adminOrder.markRefunded' | t }}</button>
+            }
+            @if (rules.canRefuse(o)) {
+              <button type="button" class="btn btn-outline text-danger" [disabled]="busy()" (click)="confirming.set('refuseDelivery')">{{ 'adminOrder.refuse' | t }}</button>
+            }
+            @if (rules.canCancel(o)) {
+              <button type="button" class="btn btn-outline text-danger" [disabled]="busy()" (click)="confirming.set('cancelByAdmin')">{{ 'adminOrder.cancel' | t }}</button>
+            }
+            @if (!rules.canShip(o) && !rules.canDeliver(o) && !rules.canMarkRefunded(o) && !rules.canRefuse(o) && !rules.canCancel(o)) {
+              <p class="muted small">{{ 'adminOrder.noActions' | t }}</p>
+            }
+            @if (o.orderStatus === 'Pending' && o.paymentStatus !== 'Paid') {
+              <p class="muted small">{{ 'adminOrder.pendingHint' | t }}</p>
+            }
+          }
+          @if (failureKey(); as f) {
+            <div class="alert alert-danger" role="alert">
+              {{ f | t }}
+              @if (failureText()) {
+                <small class="details" dir="ltr">{{ failureText() }}</small>
+              }
+            </div>
+          }
+        </section>
+        <section class="panel">
+          <h2>{{ 'admin.customerInfo' | t }}</h2>
+          <p>{{ o.customerName ?? '—' }}</p>
+          <p class="muted small">{{ 'admin.userId' | t: { id: o.userId } }}</p>
+          <p dir="ltr" class="muted ltr-start">{{ o.phoneNumber }}</p>
+        </section>
+        <section class="panel">
+          <h2>{{ 'orders.address' | t }}</h2>
+          <p>{{ o.shippingAddress.street }}</p>
+          <p class="muted">{{ o.shippingAddress.city }}@if (o.shippingAddress.zipCode) { · {{ o.shippingAddress.zipCode }} }</p>
+        </section>
+        <section class="panel">
+          <h2>{{ 'orders.method' | t }}</h2>
+          <p>{{ methodKey(o.paymentMethod) | t }}</p>
+          <p class="muted small">{{ 'admin.source' | t }}: {{ sourceKey(o.source) | t }}</p>
+        </section>
+      </aside>
+    </div>
+  }
+}

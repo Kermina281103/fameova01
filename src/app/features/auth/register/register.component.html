@@ -1,0 +1,114 @@
+<section class="container page auth">
+  <div class="card wide">
+    <h1>{{ 'auth.registerTitle' | t }}</h1>
+    <p class="subtitle">{{ 'auth.registerSubtitle' | t }}</p>
+
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div class="row-2">
+        @let firstError = errorMessage(form.controls.firstName);
+        <div class="field">
+          <label for="reg-first">{{ 'auth.firstName' | t }}</label>
+          <input id="reg-first" class="input" autocomplete="given-name" formControlName="firstName" [class.invalid]="firstError" [attr.aria-invalid]="!!firstError" />
+          @if (firstError) {
+            <span class="error">{{ firstError.key | t: firstError.params }}</span>
+          }
+        </div>
+
+        @let lastError = errorMessage(form.controls.lastName);
+        <div class="field">
+          <label for="reg-last">{{ 'auth.lastName' | t }}</label>
+          <input id="reg-last" class="input" autocomplete="family-name" formControlName="lastName" [class.invalid]="lastError" [attr.aria-invalid]="!!lastError" />
+          @if (lastError) {
+            <span class="error">{{ lastError.key | t: lastError.params }}</span>
+          }
+        </div>
+      </div>
+
+      @let emailError = errorMessage(form.controls.email);
+      <div class="field">
+        <label for="reg-email">{{ 'auth.email' | t }}</label>
+        <input id="reg-email" class="input" type="email" dir="ltr" autocomplete="email" formControlName="email" [class.invalid]="emailError" [attr.aria-invalid]="!!emailError" />
+        @if (emailError) {
+          <span class="error">{{ emailError.key | t: emailError.params }}</span>
+        }
+      </div>
+
+      @let phoneError = errorMessage(form.controls.phone, 'validation.phone');
+      <div class="field">
+        <label for="reg-phone">{{ 'auth.phone' | t }} <small>({{ 'common.optional' | t }})</small></label>
+        <input id="reg-phone" class="input" type="tel" dir="ltr" inputmode="numeric" autocomplete="tel" formControlName="phone" placeholder="01xxxxxxxxx" [class.invalid]="phoneError" [attr.aria-invalid]="!!phoneError" />
+        @if (phoneError) {
+          <span class="error">{{ phoneError.key | t: phoneError.params }}</span>
+        }
+      </div>
+
+      <div class="row-2">
+        @let passwordError = errorMessage(form.controls.password, 'validation.passwordRules');
+        <div class="field">
+          <label for="reg-password">{{ 'auth.password' | t }}</label>
+          <div class="password">
+            <input
+              id="reg-password"
+              class="input"
+              dir="ltr"
+              [type]="showPassword() ? 'text' : 'password'"
+              autocomplete="new-password"
+              formControlName="password"
+              [class.invalid]="passwordError"
+              [attr.aria-invalid]="!!passwordError" />
+            <button
+              type="button"
+              class="toggle"
+              (click)="showPassword.update((v) => !v)"
+              [attr.aria-label]="(showPassword() ? 'auth.hidePassword' : 'auth.showPassword') | t"
+              [attr.aria-pressed]="showPassword()">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 12s4-8 10-8 10 8 10 8-4 8-10 8S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></svg>
+            </button>
+          </div>
+          @if (passwordError) {
+            <span class="error">{{ passwordError.key | t: passwordError.params }}</span>
+          }
+        </div>
+
+        @let confirmError = errorMessage(form.controls.confirmPassword);
+        <div class="field">
+          <label for="reg-confirm">{{ 'auth.confirmPassword' | t }}</label>
+          <input
+            id="reg-confirm"
+            class="input"
+            dir="ltr"
+            [type]="showPassword() ? 'text' : 'password'"
+            autocomplete="new-password"
+            formControlName="confirmPassword"
+            [class.invalid]="confirmError || mismatch()"
+            [attr.aria-invalid]="!!confirmError || mismatch()" />
+          @if (confirmError) {
+            <span class="error">{{ confirmError.key | t }}</span>
+          } @else if (mismatch()) {
+            <span class="error">{{ 'validation.passwordMismatch' | t }}</span>
+          }
+        </div>
+      </div>
+
+      @if (errorKey(); as key) {
+        <div class="alert alert-danger" role="alert">
+          {{ key | t }}
+          @if (serverErrors().length) {
+            <ul class="details" dir="ltr">
+              @for (e of serverErrors(); track $index) {
+                <li>{{ e }}</li>
+              }
+            </ul>
+          }
+        </div>
+      }
+
+      <button type="submit" class="btn btn-primary submit" [disabled]="submitting()">{{ 'auth.registerBtn' | t }}</button>
+    </form>
+
+    <p class="switch">
+      {{ 'auth.haveAccount' | t }}
+      <a routerLink="/login" [queryParams]="returnUrl() ? { returnUrl: returnUrl() } : {}">{{ 'nav.login' | t }}</a>
+    </p>
+  </div>
+</section>

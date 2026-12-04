@@ -1,0 +1,115 @@
+@if (items().length) {
+  <ul class="lines">
+    @for (i of items(); track i.id) {
+      @let s = stockOf(i);
+      @let st = state(i);
+      <li class="line" [class]="'line ' + (st ?? '')">
+        <span class="thumb" aria-hidden="true">
+          @if (s?.imageUrl) {
+            <img [src]="s!.imageUrl" alt="" loading="lazy" />
+          } @else {
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z" /><path d="m8.5 8.5 7 7" /></svg>
+          }
+        </span>
+        <div class="info">
+          <strong>{{ i.productName }}</strong>
+          <span class="muted small">
+            <app-price [value]="i.price" /> ·
+            @if (s) {
+              {{ 'rxm.inStock' | t: { n: s.sellable } }}
+              @if (s.isMedicine) {
+                · {{ 'rxm.batches' | t: { n: s.batchCount } }}
+                @if (s.expiredUnits > 0) {
+                  · <span class="text-danger">{{ 'rxm.expiredUnits' | t: { n: s.expiredUnits } }}</span>
+                }
+              }
+            } @else {
+              {{ 'rxm.stockLoading' | t }}
+            }
+          </span>
+          @if (st && st !== 'available') {
+            <span class="why">
+              {{ whyKeys[st] | t: { have: s?.sellable ?? 0, need: i.quantity } }}
+              @if (st === 'alternative' || (st === 'partial' && s!.alternatives.length)) {
+                — {{ 'rxm.alternatives' | t }}:
+                @for (a of s!.alternatives; track a.id; let last = $last) {
+                  {{ a.label }} ({{ a.stock }}){{ last ? '' : '، ' }}
+                }
+              }
+            </span>
+          }
+        </div>
+        <span class="badge" [class]="'badge ' + (st === 'available' ? 'badge-success' : st === 'partial' || st === 'alternative' ? 'badge-warning' : st === 'out' ? 'badge-danger' : '')">
+          {{ (st ? stateKeys[st] : 'rxm.stockLoading') | t }}
+        </span>
+        <div class="qty">
+          @if (editable()) {
+            @let err = draftError(i);
+            <button type="button" class="step" [disabled]="busy() || atMin(i)" (click)="bump(i, -1)" [attr.aria-label]="'rxm.less' | t: { name: i.productName }">−</button>
+            <input class="input" type="number" min="1" [attr.max]="s?.sellable ?? null" dir="ltr" [attr.aria-label]="'rx.qty' | t"
+              [value]="draft()[i.id] ?? i.quantity" (input)="setDraft(i.id, $any($event.target).value)" (keydown.enter)="saveQty(i)" [class.invalid]="!!err" />
+            <button type="button" class="step" [disabled]="busy() || atMax(i)" (click)="bump(i, 1)" [attr.aria-label]="'rxm.more' | t: { name: i.productName }">+</button>
+            @if (draft()[i.id] !== undefined && !err) {
+              <button type="button" class="btn btn-primary btn-sm" [disabled]="busy()" (click)="saveQty(i)">{{ 'admin.save' | t }}</button>
+            }
+            @if (err) {
+              <span class="text-danger small">{{ errKeys[err] | t: { n: s?.sellable ?? 0 } }}</span>
+            }
+          } @else {
+            <span>× {{ i.quantity }}</span>
+          }
+        </div>
+        <app-price class="total" [value]="i.price * i.quantity" />
+        @if (editable()) {
+          <button type="button" class="x" [disabled]="busy()" (click)="remove.emit(i)" [attr.aria-label]="'rxAdmin.remove' | t">✕</button>
+        }
+      </li>
+    }
+  </ul>
+} @else {
+  <p class="empty muted small">{{ 'rxAdmin.noItems' | t }}</p>
+}
+
+@if (editable()) {
+  <div class="add">
+    <form class="row" role="search" (submit)="$event.preventDefault(); search(q.value)">
+      <input #q type="search" class="input" [placeholder]="'rxAdmin.searchProduct' | t" [attr.aria-label]="'rxAdmin.searchProduct' | t" />
+      <button type="submit" class="btn btn-outline btn-sm">{{ 'admin.search' | t }}</button>
+    </form>
+    @if (results(); as res) {
+      @switch (res.status) {
+        @case ('loading') { <div class="skeleton" style="height: 80px"></div> }
+        @case ('error') { <p class="text-danger small">{{ res.errorKey | t }}</p> }
+        @case ('ready') {
+          @if (res.data.length) {
+            <ul class="results">
+              @for (p of res.data; track p.id) {
+                <li>
+                  <button type="button" class="result" [class.selected]="chosen()?.id === p.id" [disabled]="p.stock <= 0 || already().has(p.id)" (click)="choose(p)">
+                    <span><strong>{{ p.name }}</strong>@if (p.variantLabel) {<span class="muted small"> · {{ p.variantLabel }}</span>}</span>
+                    <span class="small">
+                      <app-price [value]="p.price" /> ·
+                      {{ (already().has(p.id) ? 'rxm.alreadyAdded' : p.stock > 0 ? 'rxAdmin.inStock' : 'rxm.state.out') | t: { n: p.stock } }}
+                    </span>
+                  </button>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="muted small">{{ 'admin.noResults' | t }}</p>
+          }
+        }
+      }
+    }
+    @if (chosen(); as p) {
+      <div class="row">
+        <label class="small" for="rxm-qty">{{ 'rx.qty' | t }}</label>
+        <input id="rxm-qty" class="input qty-in" type="number" min="1" [max]="p.stock" dir="ltr" [value]="addQty()" (input)="addQty.set($any($event.target).value)" />
+        <button type="button" class="btn btn-primary btn-sm" [disabled]="busy() || !!addError()" (click)="confirmAdd()">+ {{ 'rxAdmin.addItem' | t: { name: p.name } }}</button>
+      </div>
+      @if (addError(); as e) {
+        <span class="text-danger small">{{ errKeys[e] | t: { n: p.stock } }}</span>
+      }
+    }
+  </div>
+}

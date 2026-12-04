@@ -1,0 +1,15 @@
+.title-block { display: grid; gap: var(--space-1); }
+.title-block h1 { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+
+.cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-3); margin-bottom: var(--space-4); }
+.card { display: grid; gap: var(--space-1); align-content: start; justify-items: start; padding: var(--space-4); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); }
+.card .label { color: var(--color-muted); font-size: var(--font-size-xs); font-weight: 700; }
+.card .value { font-size: var(--font-size-2xl); line-height: 1.1; font-variant-numeric: tabular-nums; }
+.card .small-value { font-size: var(--font-size-lg); }
+
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.panel-head h2 { font-size: var(--font-size-base); }
+.table tr.expired td { background: var(--color-danger-soft); }
+section.panel { display: grid; gap: var(--space-3); }
+
+@media (max-width: 900px) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

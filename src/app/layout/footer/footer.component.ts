@@ -1,5 +1,6 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { AuthService } from '../../core/auth/auth.service';
 import { TranslatePipe } from '../../shared/pipes/translate.pipe';
 import { Logo } from '../../shared/ui/logo/logo';
 
@@ -11,5 +12,6 @@ import { Logo } from '../../shared/ui/logo/logo';
   styleUrl: './footer.component.css'
 })
 export class Footer {
+  protected readonly auth = inject(AuthService);
   protected readonly year = new Date().getFullYear();
 }

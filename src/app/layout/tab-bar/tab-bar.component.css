@@ -1,0 +1,27 @@
+:host { display: none; }
+@media (max-width: 760px) {
+  :host { display: block; }
+  .tabbar {
+    position: fixed; inset-inline: 0; bottom: 0; z-index: 40;
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: end;
+    height: calc(68px + env(safe-area-inset-bottom)); padding: 0 4px env(safe-area-inset-bottom);
+    background: var(--color-surface); border-top: 1px solid var(--color-border);
+    box-shadow: 0 -4px 18px rgba(83, 56, 43, 0.06);
+  }
+  a {
+    position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    min-height: 60px; padding-bottom: 6px; color: var(--color-muted); font-size: var(--font-size-xs); font-weight: 600; text-decoration: none;
+  }
+  a.active { color: var(--color-primary); font-weight: 800; }
+  a span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  a.rx {
+    justify-self: center; align-self: start; margin-top: -22px; width: 64px; height: 64px; min-height: 64px; padding: 0;
+    border-radius: 22px; background: var(--color-primary); color: #fff; font-weight: 800;
+    box-shadow: 0 8px 20px rgba(154, 100, 80, 0.35);
+  }
+  a.rx span { font-size: 11px; }
+  .badge {
+    position: absolute; top: 4px; inset-inline-end: calc(50% - 22px); min-width: 18px; height: 18px; padding: 0 4px;
+    border-radius: 9px; background: var(--color-danger); color: #fff; font-size: 11px; line-height: 18px; text-align: center;
+  }
+}

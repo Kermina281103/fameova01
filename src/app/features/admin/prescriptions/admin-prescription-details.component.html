@@ -1,0 +1,250 @@
+@let d = data();
+@switch (d.status) {
+  @case ('loading') {
+    <div class="skeleton" style="height: 120px; border-radius: var(--radius-lg); margin-bottom: var(--space-4)"></div>
+    <div class="split">
+      <div class="skeleton" style="height: 460px; border-radius: var(--radius-lg)"></div>
+      <div class="skeleton" style="height: 460px; border-radius: var(--radius-lg)"></div>
+    </div>
+  }
+  @case ('error') {
+    @if (d.httpStatus === 404) {
+      <app-state-message title="rx.notFound">
+        <a routerLink="/admin/prescriptions" class="btn btn-outline">{{ 'admin.prescriptions' | t }}</a>
+      </app-state-message>
+    } @else {
+      <app-state-message type="error" title="common.loadError" [message]="d.errorKey">
+        <button type="button" class="btn btn-outline" (click)="retry()">{{ 'common.retry' | t }}</button>
+      </app-state-message>
+    }
+  }
+  @case ('ready') {
+    @let page = d.data;
+    @let p = page.rx;
+    @let o = page.order;
+    @let st = stage();
+    @let c = counts();
+
+    <!-- ===== Header ===== -->
+    <header class="dash-head panel">
+      <div class="who">
+        <a routerLink="/admin/prescriptions" class="muted small">‹ {{ 'admin.prescriptions' | t }}</a>
+        <h1>{{ 'rx.number' | t: { id: p.id } }}</h1>
+        <span class="muted small">
+          {{ p.customerName ?? '—' }}
+          @if (validDate(p.createdAt); as created) {
+            · {{ created | localDate: 'datetime' }}
+          }
+        </span>
+      </div>
+      <div class="badges">
+        <app-status-badge kind="prescription" [value]="p.status" />
+        <span class="ful-badge" [class]="'ful-badge ' + st">{{ fulfillmentLabels[st] | t }}</span>
+        @if (o) {
+          <a class="badge-link small" [routerLink]="['/admin/orders', o.id]">{{ 'rxAdmin.viewOrder' | t: { id: o.id } }}</a>
+        }
+      </div>
+      <app-rx-stages class="stages" [stage]="st" [stoppedAt]="stoppedAt()" />
+    </header>
+
+    <!-- ===== Summary cards (real items x live stock) ===== -->
+    @if (c) {
+      <div class="cards">
+        <div class="card"><span class="n">{{ c.selected }}</span><span class="l">{{ 'ful.card.selected' | t }}</span></div>
+        <div class="card ok"><span class="n">{{ c.checking ? '…' : c.available }}</span><span class="l">{{ 'ful.card.available' | t }}</span></div>
+        <div class="card bad" [class.zero]="!c.unavailable"><span class="n">{{ c.checking ? '…' : c.unavailable }}</span><span class="l">{{ 'ful.card.unavailable' | t }}</span></div>
+      </div>
+    }
+
+    @if (failure() !== null) {
+      <div class="alert alert-danger note" role="alert">
+        {{ failureKey() | t }}
+        @if (failure()) {
+          <small class="details" dir="ltr">{{ failure() }}</small>
+        }
+      </div>
+    }
+
+    @if (st === 'completed') {
+      <div class="alert alert-success sale-done" role="status">✓ {{ 'workflow.SaleCompleted' | t }}</div>
+    }
+    @if (p.rejectReason) {
+      <div class="alert alert-danger">
+        {{ 'rx.rejectReason' | t }}
+        <small class="details">{{ p.rejectReason }}</small>
+      </div>
+    }
+
+    <!-- ===== Phones: one of prescription / conversation / medicines at a time ===== -->
+    <div class="mtabs" role="tablist" [attr.aria-label]="'rxAdmin.decision' | t">
+      <button type="button" role="tab" [attr.aria-selected]="mTab() === 'doc'" (click)="mTabPick.set('doc')">{{ 'mtab.doc' | t }}</button>
+      <button type="button" role="tab" [attr.aria-selected]="mTab() === 'chat'" (click)="mTabPick.set('chat')">
+        {{ 'mtab.chat' | t }}
+        @if (rxAlerts.byId().get(p.id); as unread) {
+          <b class="dot-n">{{ unread.count }}</b>
+        }
+      </button>
+      <button type="button" role="tab" [attr.aria-selected]="mTab() === 'meds'" (click)="mTabPick.set('meds')">{{ 'mtab.meds' | t: { n: p.items.length } }}</button>
+    </div>
+
+    <!-- ===== Split: prescription | conversation ===== -->
+    <div class="split">
+      <section class="panel viewer-panel" [class.m-off]="mTab() !== 'doc'">
+        <h2>{{ 'rxAdmin.uploaded' | t }}</h2>
+        <app-rx-viewer [url]="p.prescriptionImageUrl" />
+        <dl class="mini-facts">
+          <div><dt>{{ 'admin.colName' | t }}</dt><dd>{{ p.customerName ?? '—' }}</dd></div>
+          <div><dt>{{ 'checkout.phone' | t }}</dt><dd dir="ltr"><a [href]="'tel:' + p.phoneNumber">{{ p.phoneNumber }}</a></dd></div>
+          <div><dt>{{ 'orders.address' | t }}</dt><dd>{{ p.deliveryAddress.city }}</dd></div>
+        </dl>
+        @if (p.customerNotes) {
+          <div class="customer-note">
+            <strong class="small">{{ 'rx.notes' | t }}</strong>
+            <p>{{ p.customerNotes }}</p>
+          </div>
+        }
+      </section>
+
+      <section class="panel chat-panel" id="conversation" [class.m-off]="mTab() !== 'chat'">
+        @if (p.status === 'NeedsClarification') {
+          <p class="clar-state" [class.replied]="!!p.clarificationRespondedAt">
+            {{ (p.clarificationRespondedAt ? 'rxAdmin.customerAnsweredReview' : 'rxAdmin.waitingAnswer') | t }}
+          </p>
+        }
+        <app-rx-conversation
+          #chat
+          [prescriptionId]="p.id"
+          viewer="Pharmacist"
+          [closed]="rules.isFinal(p.status) && st !== 'preparing' && st !== 'confirmed'"
+          [canAsk]="rules.canRequestClarification(p.status)"
+          (sent)="retry()"
+          (read)="rxAlerts.refresh(true)" />
+      </section>
+    </div>
+
+    <!-- ===== Medicines + order summary ===== -->
+    <div class="meds" [class.m-off]="mTab() !== 'meds'">
+      <section class="panel">
+        <h2>{{ 'rxAdmin.items' | t }}</h2>
+        <app-rx-medicines
+          [items]="p.items"
+          [stock]="stock()"
+          [editable]="rules.canEditItems(p.status)"
+          [busy]="busy()"
+          (changeQty)="changeQty($event)"
+          (remove)="removeItem($event)"
+          (add)="addItem($event)" />
+      </section>
+
+      <aside class="panel summary">
+        <h2>{{ 'ful.summary' | t }}</h2>
+        @if (c) {
+          <dl>
+            <div><dt>{{ 'ful.sum.medicines' | t }}</dt><dd>{{ c.selected }}</dd></div>
+            <div><dt>{{ 'ful.sum.units' | t }}</dt><dd>{{ c.units }}</dd></div>
+            <div><dt>{{ 'ful.sum.subtotal' | t }}</dt><dd><app-price [value]="o ? o.subtotal : c.subtotal" /></dd></div>
+            @if (o) {
+              <div><dt>{{ 'ful.sum.delivery' | t }}</dt><dd><app-price [value]="o.deliveryFee" /></dd></div>
+            }
+            <div class="total"><dt>{{ 'orders.total' | t }}</dt><dd><app-price [value]="o ? o.total : c.subtotal" /></dd></div>
+          </dl>
+          @if (!o) {
+            <p class="muted small">{{ 'ful.sum.feeLater' | t }}</p>
+          }
+        }
+      </aside>
+    </div>
+
+    <!-- ===== Actions of the current stage ===== -->
+    <div class="action-bar panel" role="toolbar" [attr.aria-label]="'rxAdmin.decision' | t">
+      <span class="hint muted small">{{ hintKeys[st] | t }}</span>
+      <div class="btns">
+        @switch (st) {
+          @case ('received') {
+            <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="startReview()">{{ 'ful.startReview' | t }}</button>
+          }
+          @case ('selected') {
+            @if (p.status === 'PendingReview') {
+              <button type="button" class="btn btn-primary" [disabled]="busy() || !canSend()" (click)="sendForApproval()">{{ 'rxAdmin.sendForApproval' | t }}</button>
+            }
+          }
+          @case ('confirmed') {
+            @if (o) {
+              <button type="button" class="btn btn-outline" [disabled]="busy()" (click)="open('prepare')">{{ 'ful.prepare' | t }}</button>
+              <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="open('complete')">{{ 'ful.completeSale' | t }}</button>
+            } @else {
+              <span class="text-danger small">{{ 'rxAdmin.orderMissing' | t }}</span>
+            }
+          }
+          @case ('preparing') {
+            @if (o) {
+              <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="open('complete')">{{ 'ful.completeSale' | t }}</button>
+            }
+          }
+        }
+
+        @if (rules.canRequestClarification(p.status)) {
+          <button type="button" class="btn btn-outline" (click)="askCustomer()">{{ 'rxAdmin.askCustomer' | t }}</button>
+        }
+        @if (rules.canResume(p.status)) {
+          @if (p.clarificationRespondedAt) {
+            <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="resume()">{{ 'rxAdmin.resume' | t }}</button>
+          } @else if (confirmResume()) {
+            <button type="button" class="btn btn-danger btn-sm" [disabled]="busy()" (click)="resume()">{{ 'rxAdmin.resumeAnyway' | t }}</button>
+            <button type="button" class="btn btn-outline btn-sm" (click)="confirmResume.set(false)">{{ 'admin.cancel' | t }}</button>
+          } @else {
+            <button type="button" class="btn btn-outline btn-sm" (click)="confirmResume.set(true)">{{ 'rxAdmin.resumeWithoutAnswer' | t }}</button>
+          }
+        }
+        @if (rules.canReject(p.status)) {
+          <button type="button" class="btn btn-outline text-danger" [disabled]="busy()" (click)="open('reject')">{{ 'rxAdmin.reject' | t }}</button>
+        }
+      </div>
+      @if (st === 'selected' && p.status === 'PendingReview' && !canSend() && c && !c.checking) {
+        <p class="text-danger small block">{{ 'ful.cannotSend' | t }}</p>
+      }
+      @if (confirmResume()) {
+        <p class="warn-note small block">{{ 'rxAdmin.resumeNoAnswerWarn' | t }}</p>
+      }
+    </div>
+
+    <!-- ===== Confirmation dialog (prepare / complete sale / reject) ===== -->
+    <dialog #dialog class="confirm-dialog" (close)="confirm.set(null)" aria-labelledby="dlg-title">
+      @switch (confirm()) {
+        @case ('reject') {
+          <h2 id="dlg-title">{{ 'rxAdmin.reject' | t }}</h2>
+          <label for="rx-reason">{{ 'rxAdmin.reasonLabel' | t }}</label>
+          <textarea id="rx-reason" class="input" rows="3" maxlength="1000" [value]="rejectReason()" (input)="rejectReason.set($any($event.target).value)"></textarea>
+          @if (rejectReason().trim().length < 3) {
+            <span class="muted small">{{ 'validation.required' | t }}</span>
+          }
+        }
+        @case ('prepare') {
+          <h2 id="dlg-title">{{ 'ful.prepare' | t }}</h2>
+          <p>{{ 'ful.prepareBody' | t }}</p>
+        }
+        @case ('complete') {
+          <h2 id="dlg-title">{{ 'ful.completeSale' | t }}</h2>
+          <p class="muted small">{{ 'admin.colName' | t }}: <strong>{{ o?.customerName ?? p.customerName ?? '—' }}</strong></p>
+          <ul class="dlg-items">
+            @for (i of o?.items ?? []; track $index) {
+              <li><span>{{ i.productName }} × {{ i.quantity }}</span><app-price [value]="i.subTotal" /></li>
+            }
+          </ul>
+          @if (o) {
+            <div class="dlg-fee muted small"><span>{{ 'ful.sum.delivery' | t }}</span><app-price [value]="o.deliveryFee" /></div>
+            <div class="dlg-total"><span>{{ 'orders.total' | t }}</span><app-price [value]="o.total" /></div>
+          }
+          <div class="alert alert-warning small">{{ 'ful.stockWarn' | t }}</div>
+        }
+      }
+      <div class="dlg-btns">
+        <button type="button" class="btn btn-outline" [disabled]="busy()" (click)="close()">{{ 'admin.cancel' | t }}</button>
+        <button type="button" class="btn" [class.btn-danger]="confirm() === 'reject'" [class.btn-primary]="confirm() !== 'reject'"
+          [disabled]="busy() || (confirm() === 'reject' && rejectReason().trim().length < 3)" (click)="confirmAction(page)">
+          {{ busy() ? ('ful.working' | t) : ((confirm() === 'reject' ? 'rxAdmin.confirmReject' : confirm() === 'prepare' ? 'ful.prepare' : 'ful.completeConfirm') | t) }}
+        </button>
+      </div>
+    </dialog>
+  }
+}
