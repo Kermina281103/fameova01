@@ -1,0 +1,28 @@
+:host { display: block; --rx-bg: #faf8f5; --rx-brand: #c99a87; --rx-primary: #9a6450; --rx-surface: #e9e1da; }
+.dash-head { display: grid; grid-template-columns: 1fr auto; gap: var(--space-3); margin-bottom: var(--space-4); background: linear-gradient(135deg, var(--rx-bg), #fff); border-color: var(--rx-surface); }
+.dash-head h1 { margin: 0; color: var(--rx-primary); }
+.who { display: grid; gap: 2px; }
+.badges { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: flex-start; justify-content: flex-end; }
+.stages { grid-column: 1 / -1; }
+.ful-badge { padding: 2px 12px; border-radius: 999px; background: var(--rx-surface); color: var(--rx-primary); font-size: var(--font-size-xs); font-weight: 700; }
+.ful-badge.completed { background: var(--color-success-soft); color: var(--color-success); }
+.ful-badge.rejected, .ful-badge.cancelled { background: var(--color-danger-soft); color: var(--color-danger); }
+.ful-badge.awaiting, .ful-badge.preparing { background: var(--color-warning-soft); color: var(--color-warning); }
+.badge-link { color: var(--rx-primary); font-weight: 700; }
+.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); margin-bottom: var(--space-4); }
+.card { display: grid; gap: 2px; padding: var(--space-3) var(--space-4); border: 1px solid var(--rx-surface); border-radius: var(--radius-lg); background: #fff; border-inline-start: 4px solid var(--rx-brand); }
+.card .n { font-size: 1.6rem; font-weight: 800; color: var(--rx-primary); }
+.card .l { color: var(--color-muted); font-size: var(--font-size-sm); }
+.card.ok { border-inline-start-color: var(--color-success); }
+.card.ok .n { color: var(--color-success); }
+.card.bad { border-inline-start-color: var(--color-danger); }
+.card.bad .n { color: var(--color-danger); }
+.card.bad.zero .n { color: var(--color-muted); }
+.sale-done { font-weight: 700; }
+@media (max-width: 640px) {
+  .dash-head { grid-template-columns: 1fr; }
+  .badges { justify-content: flex-start; }
+  .cards { gap: var(--space-2); }
+  .card { padding: var(--space-2); }
+  .card .n { font-size: 1.2rem; }
+}

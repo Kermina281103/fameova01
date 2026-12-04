@@ -1,0 +1,14 @@
+.mobile-decide { display: none; }
+@media (max-width: 760px) {
+  /* deciding: the proposed medicines come first, then the decision panel */
+  .deciding .items-panel { order: -1; }
+  .deciding { padding-bottom: 150px; }
+  .mobile-decide {
+    position: fixed; inset-inline: 0; bottom: calc(68px + env(safe-area-inset-bottom)); z-index: 30;
+    display: grid; gap: var(--space-2); padding: var(--space-3) var(--space-4) calc(var(--space-3) + 22px);
+    background: var(--color-surface); border-top: 1px solid var(--color-border); box-shadow: 0 -6px 18px rgba(83, 56, 43, 0.08);
+  }
+  .mobile-decide .sum { display: flex; justify-content: space-between; font-weight: 800; color: var(--color-primary); }
+  .mobile-decide .btns { display: grid; grid-template-columns: 1fr 2fr; gap: var(--space-2); }
+  .mobile-decide .btn { min-height: 52px; }
+}

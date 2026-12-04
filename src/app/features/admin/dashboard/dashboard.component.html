@@ -1,0 +1,348 @@
+<header class="dash-head">
+  <div>
+    <h1 class="title">{{ 'admin.dashboard' | t }}</h1>
+    <p class="source">
+      @if (serverMode) {
+        {{ 'dash.sourceServer' | t }}
+      } @else {
+        @let od = orderData();
+        @if (od.status === 'ready') {
+          {{ 'dash.sourceBrowser' | t: { n: od.data.items.length } }}
+          @if (!od.data.complete) {
+            <span class="text-danger">{{ 'dash.sourcePartial' | t: { n: od.data.items.length, total: od.data.totalCount } }}</span>
+          }
+        } @else {
+          {{ 'dash.revenueRule' | t }}
+        }
+      }
+    </p>
+  </div>
+  <div class="head-actions">
+    <a routerLink="/admin/medicines/new" class="btn btn-outline btn-sm">+ {{ 'medicine.new' | t }}</a>
+    <button type="button" class="btn btn-outline btn-sm" (click)="refresh()">↻ {{ 'dash.refresh' | t }}</button>
+  </div>
+</header>
+
+<!-- =================== What is waiting for the pharmacy right now =================== -->
+<app-today-tasks [inventory]="inventory()" [refreshKey]="reload()" />
+
+<!-- =================== Fixed periods (not affected by the filter) =================== -->
+@let k = kpis();
+<section class="tiles tiles-4" [attr.aria-label]="'dash.revenueKpis' | t">
+  @switch (k.status) {
+    @case ('ready') {
+      <app-stat-tile label="dash.today" [value]="k.data.today" [previous]="k.data.yesterday" vsKey="dash.vsYesterday" [money]="true" [accent]="true" />
+      <app-stat-tile label="dash.last7" [value]="k.data.last7Days" [previous]="k.data.previous7Days" vsKey="dash.vsPrev7" [money]="true" />
+      <app-stat-tile label="dash.thisMonth" [value]="k.data.monthToDate" [previous]="k.data.previousMonthToDate" vsKey="dash.vsLastMonth" [money]="true" />
+      <app-stat-tile label="dash.allTime" [value]="k.data.allTimeRevenue" [money]="true" hint="dash.allTimeHint" />
+    }
+    @case ('error') {
+      <div class="alert alert-danger span-all" role="alert">
+        {{ k.errorKey | t }}
+        <button type="button" class="btn btn-outline btn-sm" (click)="refresh()">{{ 'common.retry' | t }}</button>
+      </div>
+    }
+    @default {
+      @for (i of [1, 2, 3, 4]; track i) {
+        <div class="skeleton tile-skeleton" aria-hidden="true"></div>
+      }
+    }
+  }
+</section>
+
+<!-- =================== Filter row: scopes everything below =================== -->
+<div class="filters" role="group" [attr.aria-label]="'dash.filters' | t">
+  <div class="presets" role="radiogroup" [attr.aria-label]="'dash.range' | t">
+    @for (p of presets; track p) {
+      <button type="button" role="radio" class="chip-btn" [class.on]="preset() === p" [attr.aria-checked]="preset() === p" (click)="setPreset(p)">
+        {{ presetKeys[p] | t }}
+      </button>
+    }
+  </div>
+  @if (preset() === 'custom') {
+    <form class="custom" (submit)="$event.preventDefault(); setCustom(f.value, t2.value)">
+      <label class="sr-only" for="dash-from">{{ 'dash.from' | t }}</label>
+      <input #f id="dash-from" type="date" class="input" dir="ltr" [value]="fromInput()" [attr.max]="todayInput" />
+      <span aria-hidden="true">–</span>
+      <label class="sr-only" for="dash-to">{{ 'dash.to' | t }}</label>
+      <input #t2 id="dash-to" type="date" class="input" dir="ltr" [value]="toInput()" [attr.max]="todayInput" />
+      <button type="submit" class="btn btn-primary btn-sm">{{ 'dash.apply' | t }}</button>
+    </form>
+  }
+  <label class="group-select">
+    <span>{{ 'dash.groupBy' | t }}</span>
+    <select #g class="select" (change)="setGroup(g.value)">
+      @for (opt of groups; track opt) {
+        <option [value]="opt" [selected]="groupValue() === opt">{{ groupKeys[opt] | t }}</option>
+      }
+    </select>
+  </label>
+  <span class="range-text">{{ fromInput() | localDate }} – {{ toInput() | localDate }}</span>
+</div>
+
+<!-- =================== Sales & orders for the range =================== -->
+@let s = sales();
+@switch (s.status) {
+  @case ('error') {
+    <div class="alert alert-danger" role="alert">
+      {{ 'common.loadError' | t }} — {{ s.errorKey | t }}
+      <button type="button" class="btn btn-outline btn-sm" (click)="refresh()">{{ 'common.retry' | t }}</button>
+    </div>
+  }
+  @case ('loading') {
+    <section class="tiles tiles-4">
+      @for (i of [1, 2, 3, 4]; track i) {
+        <div class="skeleton tile-skeleton" aria-hidden="true"></div>
+      }
+    </section>
+    <div class="skeleton" style="height: 300px; border-radius: var(--radius-lg)"></div>
+  }
+  @case ('ready') {
+    <section class="tiles tiles-4" [attr.aria-label]="'dash.rangeKpis' | t">
+      <app-stat-tile label="dash.revenue" [value]="s.data.current.revenue" [previous]="s.data.previous.revenue" vsKey="dash.vsPrevPeriod" [money]="true" [accent]="true" />
+      <app-stat-tile label="dash.confirmedOrders" [value]="s.data.current.confirmedOrders" [previous]="s.data.previous.confirmedOrders" vsKey="dash.vsPrevPeriod" />
+      <app-stat-tile label="dash.aov" [value]="s.data.current.averageOrderValue" [previous]="s.data.previous.averageOrderValue" vsKey="dash.vsPrevPeriod" [money]="true" />
+      <app-stat-tile label="dash.allOrders" [value]="s.data.current.totalOrders" [previous]="s.data.previous.totalOrders" vsKey="dash.vsPrevPeriod" />
+    </section>
+
+    <div class="grid-2-1">
+      <section class="panel">
+        <div class="panel-head">
+          <h2>{{ 'dash.revenueTrend' | t }}</h2>
+          <span class="muted small">{{ 'dash.revenueRuleShort' | t }}</span>
+        </div>
+        <app-trend-chart [points]="revenuePoints()" kind="area" [granularity]="s.data.granularity" [money]="true" title="dash.revenueTrend" valueKey="dash.revenue" emptyKey="dash.noSales" />
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>{{ 'dash.statusMix' | t }}</h2>
+          <a routerLink="/admin/orders" class="link">{{ 'common.viewAll' | t }}</a>
+        </div>
+        <app-bar-list [items]="statusBars()" />
+        <p class="muted small">{{ 'dash.statusMixHint' | t }}</p>
+      </section>
+    </div>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>{{ 'dash.ordersTrend' | t }}</h2>
+        <span class="muted small">{{ 'dash.ordersTrendHint' | t }}</span>
+      </div>
+      <app-trend-chart [points]="orderPoints()" kind="column" [granularity]="s.data.granularity" title="dash.ordersTrend" valueKey="dash.allOrders" emptyKey="dash.noOrders" />
+    </section>
+  }
+}
+
+<!-- =================== Products (needs order items: D4) =================== -->
+<h2 class="section-title">{{ 'dash.productsTitle' | t }}</h2>
+<div class="grid-3">
+  <section class="panel">
+    <h2>{{ 'dash.bestSellers' | t }}</h2>
+    @if (serverMode) {
+      @let tp = topProducts();
+      @if (tp.status === 'ready') {
+        @if (tp.data.products.length) {
+          <app-bar-list [items]="topProductBars(tp.data)" />
+        } @else {
+          <p class="muted small">{{ 'dash.noSales' | t }}</p>
+        }
+      } @else if (tp.status === 'error') {
+        <p class="text-danger small">{{ tp.errorKey | t }}</p>
+      } @else {
+        <div class="skeleton" style="height: 160px"></div>
+      }
+    } @else {
+      <app-unavailable-card text="dash.bestSellersUnavailable" code="D4" />
+    }
+  </section>
+  <section class="panel">
+    <h2>{{ 'dash.topCategories' | t }}</h2>
+    @if (serverMode) {
+      @let tc = topProducts();
+      @if (tc.status === 'ready') {
+        @if (tc.data.categories.length) {
+          <app-bar-list [items]="topCategoryBars(tc.data)" />
+        } @else {
+          <p class="muted small">{{ 'dash.noSales' | t }}</p>
+        }
+      } @else if (tc.status === 'error') {
+        <p class="text-danger small">{{ tc.errorKey | t }}</p>
+      } @else {
+        <div class="skeleton" style="height: 160px"></div>
+      }
+    } @else {
+      <app-unavailable-card text="dash.topCategoriesUnavailable" code="D4" />
+    }
+  </section>
+  <section class="panel">
+    <h2>{{ 'dash.profit' | t }}</h2>
+    @if (serverMode) {
+      <app-profit-panel [data]="profit()" />
+    } @else {
+      <app-unavailable-card text="dash.profitUnavailable" code="D5" />
+    }
+  </section>
+</div>
+
+<!-- =================== Inventory snapshot =================== -->
+<div class="section-row">
+  <h2 class="section-title">{{ 'dash.inventoryTitle' | t }}</h2>
+  <span class="muted small">{{ 'dash.inventorySnapshot' | t }}</span>
+</div>
+@let inv = inventory();
+@switch (inv.status) {
+  @case ('error') {
+    <div class="alert alert-danger" role="alert">
+      {{ 'common.loadError' | t }} — {{ inv.errorKey | t }}
+      <button type="button" class="btn btn-outline btn-sm" (click)="refresh()">{{ 'common.retry' | t }}</button>
+    </div>
+  }
+  @case ('loading') {
+    <section class="tiles tiles-6">
+      @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+        <div class="skeleton tile-skeleton" aria-hidden="true"></div>
+      }
+    </section>
+  }
+  @case ('ready') {
+    <section class="tiles tiles-6">
+      <app-stat-tile label="dash.totalMedicines" [value]="inv.data.totalMedicines" />
+      <app-stat-tile label="dash.totalUnits" [value]="inv.data.totalUnits" />
+      <app-stat-tile label="dash.lowStock" [value]="inv.data.lowStockCount" hint="dash.lowStockHint" />
+      <app-stat-tile label="dash.outOfStock" [value]="inv.data.outOfStockCount" />
+      <app-stat-tile label="dash.expiringBatches" [value]="inv.data.expiringBatches.length" hint="dash.expiringHint" />
+      <app-stat-tile label="dash.expiredBatches" [value]="inv.data.expiredBatches.length" hint="dash.expiredHint" />
+    </section>
+
+    <div class="grid-2">
+      <!-- low stock alerts -->
+      <section class="panel">
+        <div class="panel-head">
+          <h2>{{ 'dash.lowStockAlerts' | t }}</h2>
+          <a routerLink="/admin/medicines" class="link">{{ 'common.viewAll' | t }}</a>
+        </div>
+        @if (inv.data.outOfStock.length || inv.data.lowStock.length) {
+          <ul class="alerts">
+            @for (m of inv.data.outOfStock.slice(0, 5); track m.medicineId) {
+              <li>
+                <a [routerLink]="['/admin/medicines', m.medicineId]">{{ m.name }}</a>
+                <span class="badge badge-danger">{{ 'inventory.outOfStock' | t }}</span>
+              </li>
+            }
+            @for (m of inv.data.lowStock.slice(0, 8); track m.medicineId) {
+              <li>
+                <a [routerLink]="['/admin/medicines', m.medicineId]">{{ m.name }}</a>
+                <span class="badge badge-warning">{{ 'dash.unitsLeft' | t: { n: m.stock } }}</span>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="ok-line">✓ {{ 'dash.allStocked' | t }}</p>
+        }
+      </section>
+
+      <!-- expiring & expired batches -->
+      <section class="panel">
+        <h2>{{ 'dash.expiryWatch' | t }}</h2>
+        @if (batchRows().length) {
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>{{ 'dash.medicine' | t }}</th>
+                  <th>{{ 'batch.number' | t }}</th>
+                  <th>{{ 'batch.expiry' | t }}</th>
+                  <th class="num">{{ 'batch.quantity' | t }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (b of batchRows(); track b.batchId) {
+                  @let info = expiryInfo(b.expiryDate);
+                  <tr>
+                    <td><a class="link" [routerLink]="['/admin/medicines', b.medicineId]">{{ b.medicineName }}</a></td>
+                    <td dir="ltr" class="small">{{ b.batchNumber }}</td>
+                    <td>
+                      <span class="small">{{ b.expiryDate | localDate }}</span>
+                      <span class="badge" [class]="'badge badge-' + info.tone">
+                        @if (info.state === 'expiring') {
+                          {{ info.label | t: { n: info.days } }}
+                        } @else {
+                          {{ info.label | t }}
+                        }
+                      </span>
+                    </td>
+                    <td class="num"><strong>{{ b.quantity }}</strong></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="ok-line">✓ {{ 'dash.noExpiry' | t }}</p>
+        }
+      </section>
+
+      <section class="panel">
+        <h2>{{ 'dash.highestStock' | t }}</h2>
+        @if (inv.data.highestStock.length) {
+          <app-bar-list [items]="stockBars(inv.data.highestStock)" />
+        } @else {
+          <p class="muted small">{{ 'admin.noResults' | t }}</p>
+        }
+      </section>
+
+      <section class="panel">
+        <h2>{{ 'dash.lowestStock' | t }}</h2>
+        @if (inv.data.lowestStock.length) {
+          <app-bar-list [items]="stockBars(inv.data.lowestStock)" />
+        } @else {
+          <p class="muted small">{{ 'admin.noResults' | t }}</p>
+        }
+      </section>
+    </div>
+  }
+}
+
+<!-- =================== Recent activity =================== -->
+<div class="grid-2-1">
+  <section class="panel">
+    <div class="panel-head">
+      <h2>{{ 'admin.latestOrders' | t }}</h2>
+      <a routerLink="/admin/orders" class="link">{{ 'common.viewAll' | t }}</a>
+    </div>
+    @let l = latest();
+    @switch (l.status) {
+      @case ('loading') {
+        <div class="skeleton" style="height: 180px"></div>
+      }
+      @case ('error') {
+        <p class="alert alert-danger" role="alert">{{ l.errorKey | t }}</p>
+      }
+      @case ('ready') {
+        @if (l.data.length) {
+          <ul class="orders">
+            @for (o of l.data; track o.id) {
+              <li>
+                <a [routerLink]="['/admin/orders', o.id]" class="order-id">#{{ o.id }}</a>
+                <span class="muted small">{{ o.customerName ?? '—' }} · {{ o.orderDate | localDate }}</span>
+                <app-status-badge kind="order" [value]="o.orderStatus" />
+                <app-price [value]="o.total" />
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="muted">{{ 'admin.noResults' | t }}</p>
+        }
+      }
+    }
+  </section>
+
+  <section class="panel">
+    <h2>{{ 'admin.quickActions' | t }}</h2>
+    <a routerLink="/admin/medicines/new" class="btn btn-primary">{{ 'medicine.new' | t }}</a>
+    <a routerLink="/admin/prescriptions" class="btn btn-outline">{{ 'admin.prescriptions' | t }}</a>
+    <a routerLink="/admin/products/new" class="btn btn-outline">{{ 'admin.newProduct' | t }}</a>
+    <a routerLink="/admin/categories/create" class="btn btn-outline">{{ 'admin.newCategory' | t }}</a>
+  </section>
+</div>

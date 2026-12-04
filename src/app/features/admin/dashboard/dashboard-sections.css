@@ -1,0 +1,19 @@
+/* Layout grids, panels and lists of the dashboard (split from dashboard.component.css: style budget) */
+.grid-2-1 { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--space-4); align-items: start; }
+.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); align-items: start; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); align-items: start; }
+.panel-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--space-2); }
+.panel-head h2 { font-size: var(--font-size-base); }
+.link { color: var(--color-primary); font-size: var(--font-size-sm); font-weight: 600; }
+.section-title { margin-top: var(--space-3); font-size: var(--font-size-lg); }
+.section-row { display: flex; align-items: baseline; gap: var(--space-3); }
+
+.alerts, .orders { display: grid; margin: 0; padding: 0; list-style: none; }
+.alerts li { display: flex; justify-content: space-between; gap: var(--space-2); padding-block: var(--space-2); border-bottom: 1px solid var(--color-border); font-size: var(--font-size-sm); }
+.alerts a:hover { color: var(--color-primary); }
+.ok-line { color: var(--color-success); font-weight: 600; font-size: var(--font-size-sm); }
+.orders li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: var(--space-3); padding-block: var(--space-2); border-bottom: 1px solid var(--color-border); }
+.order-id { font-weight: 700; }
+/* after the base rules above (this file loads last), so the collapse really applies */
+@media (max-width: 1100px) { .grid-3 { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 900px) { .grid-2-1, .grid-2 { grid-template-columns: minmax(0, 1fr); } }

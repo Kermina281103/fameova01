@@ -1,0 +1,63 @@
+<section class="container page">
+  <app-breadcrumb [items]="breadcrumb" />
+  <h1 class="page-title">{{ 'account.title' | t }}</h1>
+
+  @if (auth.user(); as user) {
+    <div class="grid">
+      <!-- ===== Details ===== -->
+      <section class="box">
+        <div class="who">
+          <span class="avatar" aria-hidden="true">{{ initial() }}</span>
+          <div>
+            <strong class="name">{{ user.fullName }}</strong>
+            <span class="email" dir="ltr">{{ user.email }}</span>
+          </div>
+        </div>
+
+        <dl class="facts">
+          <div><dt>{{ 'account.name' | t }}</dt><dd>{{ user.fullName }}</dd></div>
+          <div><dt>{{ 'account.email' | t }}</dt><dd dir="ltr">{{ user.email }}</dd></div>
+          <div>
+            <dt>{{ 'account.role' | t }}</dt>
+            <dd>
+              @for (role of user.roles; track role) {
+                <span class="role">{{ roleKey(role) | t }}</span>
+              }
+            </dd>
+          </div>
+        </dl>
+        <p class="note">{{ 'account.profileNote' | t }}</p>
+      </section>
+
+      <div class="side">
+        <!-- ===== Orders (customers only) ===== -->
+        <section class="box">
+          @if (auth.isCustomer()) {
+            <h2>{{ 'nav.orders' | t }}</h2>
+            <p class="note">{{ 'account.ordersHint' | t }}</p>
+            <a routerLink="/orders" class="btn btn-primary">{{ 'nav.orders' | t }}</a>
+          } @else {
+           <p class="note">{{ 'account.staffNote' | t }}</p>
+            @if (auth.isAdmin()) {
+              <a routerLink="/admin" class="btn btn-primary">{{ 'nav.admin' | t }}</a>
+            }
+          }
+        
+        </section>
+
+        <!-- ===== Security ===== -->
+        <section class="box">
+          <h2>{{ 'account.security' | t }}</h2>
+          <button type="button" class="btn btn-outline" (click)="logout()">{{ 'auth.logout' | t }}</button>
+          <p class="note">{{ 'account.logoutAllHint' | t }}</p>
+          <button type="button" class="btn btn-outline danger" [disabled]="busyAll()" (click)="logoutAll()">
+            {{ 'auth.logoutAll' | t }}
+          </button>
+          @if (allFailed()) {
+            <div class="alert alert-danger" role="alert">{{ 'orders.actionFailed' | t }}</div>
+          }
+        </section>
+      </div>
+    </div>
+  }
+</section>

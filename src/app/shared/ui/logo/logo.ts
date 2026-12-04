@@ -1,7 +1,8 @@
 import { Component, input } from '@angular/core';
 
 /**
- * The official Famenova logo: public/images/famenova-logo.jpg
+ * The official Famenova logo: src/assets/images/famenova-logo.jpg
+ * (angular.json copies the src/assets folder to /assets)
  *
  *   <app-logo />                 -> 64px high
  *   <app-logo [height]="120" />  -> 120px high
@@ -10,10 +11,9 @@ import { Component, input } from '@angular/core';
  */
 @Component({
   selector: 'app-logo',
-  standalone: true,
   template: `
     <img
-      src="/images/famenova-logo.jpg"
+      src="/assets/images/famenova-logo.jpg"
       alt="Famenova Cosmetics"
       width="1254"
       height="1254"

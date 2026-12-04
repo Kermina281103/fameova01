@@ -1,0 +1,88 @@
+<section class="container page auth">
+  <div class="card">
+    <h1>{{ 'auth.loginTitle' | t }}</h1>
+    <p class="subtitle">{{ 'auth.loginSubtitle' | t }}</p>
+    @if (verified()) {
+      <p class="alert alert-info" role="status">{{ 'auth.verified' | t }}</p>
+    } @else if (reset()) {
+      <p class="alert alert-info" role="status">{{ 'auth.passwordChanged' | t }}</p>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <!-- Email -->
+      @let emailError = errorMessage(form.controls.email);
+      <div class="field">
+        <label for="login-email">{{ 'auth.email' | t }}</label>
+        <input
+          id="login-email"
+          class="input"
+          type="email"
+          dir="ltr"
+          autocomplete="email"
+          formControlName="email"
+          [class.invalid]="emailError"
+          [attr.aria-invalid]="!!emailError" />
+        @if (emailError) {
+          <span class="error">{{ emailError.key | t: emailError.params }}</span>
+        }
+      </div>
+
+      <!-- Password -->
+      @let passwordError = errorMessage(form.controls.password);
+      <div class="field">
+        <label for="login-password">{{ 'auth.password' | t }}</label>
+        <div class="password">
+          <input
+            id="login-password"
+            class="input"
+            dir="ltr"
+            [type]="showPassword() ? 'text' : 'password'"
+            autocomplete="current-password"
+            formControlName="password"
+            [class.invalid]="passwordError"
+            [attr.aria-invalid]="!!passwordError" />
+          <button
+            type="button"
+            class="toggle"
+            (click)="showPassword.update((v) => !v)"
+            [attr.aria-label]="(showPassword() ? 'auth.hidePassword' : 'auth.showPassword') | t"
+            [attr.aria-pressed]="showPassword()">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 12s4-8 10-8 10 8 10 8-4 8-10 8S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></svg>
+          </button>
+        </div>
+        @if (passwordError) {
+          <span class="error">{{ passwordError.key | t: passwordError.params }}</span>
+        }
+      </div>
+
+            <div class="row-between">
+        <label class="check">
+          <input type="checkbox" formControlName="remember" />
+          {{ 'auth.remember' | t }}
+        </label>
+        <a class="forgot" routerLink="/forgot-password" [queryParams]="form.controls.email.value ? { email: form.controls.email.value } : {}">
+          {{ 'auth.forgot' | t }}
+        </a>
+      </div>
+
+      @if (errorKey(); as key) {
+        <p class="alert alert-danger" role="alert">{{ key | t }}</p>
+      }
+      @if (needsVerification()) {
+        <p class="alert alert-warning" role="alert">
+          {{ 'auth.notVerified' | t }}
+          <a routerLink="/verify-email" [queryParams]="{ email: form.controls.email.value }">{{ 'auth.verifyNow' | t }}</a>
+        </p>
+      }
+
+      <button type="submit" class="btn btn-primary submit" [disabled]="submitting()">
+        {{ 'auth.loginBtn' | t }}
+      </button>
+    </form>
+
+    <p class="switch">
+      {{ 'auth.noAccount' | t }}
+      <a routerLink="/register" [queryParams]="returnUrl() ? { returnUrl: returnUrl() } : {}">{{ 'nav.register' | t }}</a>
+    </p>
+  </div>
+</section>

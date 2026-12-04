@@ -1,0 +1,109 @@
+<div class="head">
+  <div>
+    <h1>{{ 'admin.medicines' | t }}</h1>
+    <p class="muted small">{{ 'medicine.listHint' | t }}</p>
+  </div>
+  <a routerLink="/admin/medicines/new" class="btn btn-primary btn-sm">+ {{ 'medicine.new' | t }}</a>
+</div>
+
+<div class="toolbar">
+  <form class="toolbar" style="margin: 0; flex: 2 1 320px" role="search" (submit)="$event.preventDefault(); applySearch(q.value)">
+    <input #q type="search" class="input" [value]="search() ?? ''" [placeholder]="'medicine.searchPlaceholder' | t" [attr.aria-label]="'admin.search' | t" />
+    <button type="submit" class="btn btn-outline btn-sm">{{ 'admin.search' | t }}</button>
+  </form>
+  <select #cat class="select" [attr.aria-label]="'products.category' | t" (change)="setFilter('categoryId', cat.value)">
+    <option value="" [selected]="!categoryValue()">{{ 'products.allCategories' | t }}</option>
+    @for (c of categories(); track c.id) {
+      <option [value]="c.id" [selected]="categoryValue() === c.id">{{ c.name }}</option>
+    }
+  </select>
+  <select #rxSel class="select" [attr.aria-label]="'medicine.rx' | t" (change)="setFilter('rx', rxSel.value)">
+    <option value="" [selected]="rxValue() === null">{{ 'medicine.rxAll' | t }}</option>
+    <option value="yes" [selected]="rxValue() === true">{{ 'medicine.rxOnly' | t }}</option>
+    <option value="no" [selected]="rxValue() === false">{{ 'medicine.otcOnly' | t }}</option>
+  </select>
+  <select #srt class="select" [attr.aria-label]="'products.sortBy' | t" (change)="setFilter('sort', srt.value)">
+    <option value="" [selected]="sortValue() === ''">{{ 'products.sortDefault' | t }}</option>
+    <option value="namedesc" [selected]="sortValue() === 'namedesc'">{{ 'products.sortNameDesc' | t }}</option>
+    <option value="price" [selected]="sortValue() === 'price'">{{ 'products.sortPrice' | t }}</option>
+    <option value="pricedesc" [selected]="sortValue() === 'pricedesc'">{{ 'products.sortPriceDesc' | t }}</option>
+    <option value="stockdesc" [selected]="sortValue() === 'stockdesc'">{{ 'medicine.sortStockDesc' | t }}</option>
+  </select>
+</div>
+
+@let r = result();
+@switch (r.status) {
+  @case ('loading') {
+    @for (i of skeletons; track i) {
+      <div class="skeleton row-skeleton"></div>
+    }
+  }
+  @case ('error') {
+    <app-state-message type="error" title="common.loadError" [message]="r.errorKey">
+      <button type="button" class="btn btn-outline" (click)="retry()">{{ 'common.retry' | t }}</button>
+    </app-state-message>
+  }
+  @case ('ready') {
+    @if (r.data.items.length) {
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>{{ 'admin.colImage' | t }}</th>
+              <th>{{ 'admin.colName' | t }}</th>
+              <th>{{ 'products.category' | t }}</th>
+              <th class="num">{{ 'admin.colPrice' | t }}</th>
+              <th class="num">{{ 'admin.colStock' | t }}</th>
+              <th>{{ 'admin.colActions' | t }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (m of r.data.items; track m.id) {
+              <tr [class.dim]="m.isDeleted">
+                <td>
+                  @if (m.imageUrl) {
+                    <img class="thumb" [src]="m.imageUrl" alt="" loading="lazy" />
+                  } @else {
+                    <span class="thumb" style="display: inline-block"></span>
+                  }
+                </td>
+                <td>
+                  <a [routerLink]="['/admin/medicines', m.id]" class="order-link">{{ m.name }}</a>
+                  @if (m.requiresPrescription) {
+                    <span class="badge badge-warning" style="margin-inline-start: 6px">{{ 'medicine.rxBadge' | t }}</span>
+                  }
+                  <div class="muted small">#{{ m.id }} · {{ m.dosageForm }} · <span dir="ltr">{{ m.concentration }}</span></div>
+                </td>
+                <td class="small">{{ m.categoryName }}</td>
+                <td class="num"><app-price [value]="m.price" /></td>
+                <td class="num">
+                  <span class="badge" [class]="'badge badge-' + stockTone(m.stock)" [title]="stockLabel(m.stock) | t">{{ m.stock }}</span>
+                </td>
+                <td>
+                  @if (confirmDelete() === m.id) {
+                    <div class="confirm">
+                      <span class="small">{{ 'medicine.deleteConfirm' | t: { name: m.name } }}</span>
+                      <button type="button" class="btn btn-danger btn-sm" [disabled]="busyId() === m.id" (click)="remove(m)">{{ 'admin.yesDelete' | t }}</button>
+                      <button type="button" class="btn btn-outline btn-sm" (click)="confirmDelete.set(null)">{{ 'admin.cancel' | t }}</button>
+                    </div>
+                  } @else {
+                    <div class="actions">
+                      <a class="btn btn-outline btn-sm" [routerLink]="['/admin/medicines', m.id]">{{ 'medicine.batches' | t }}</a>
+                      <a class="btn btn-outline btn-sm" [routerLink]="['/admin/medicines', m.id, 'edit']">{{ 'admin.edit' | t }}</a>
+                      <button type="button" class="btn btn-outline btn-sm text-danger" (click)="confirmDelete.set(m.id)">{{ 'admin.delete' | t }}</button>
+                    </div>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="pager">
+        <app-pagination [page]="pageIndex()" [totalPages]="r.data.totalPage" (pageChange)="goToPage($event)" />
+      </div>
+    } @else {
+      <app-state-message title="admin.noResults" />
+    }
+  }
+}

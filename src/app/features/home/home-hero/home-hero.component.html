@@ -1,0 +1,56 @@
+<!-- ============ Hero ============ -->
+<section class="hero">
+  <div class="container hero-inner">
+    <span class="eyebrow">{{ 'home.eyebrow' | t }}</span>
+    <h1>{{ 'home.heroTitle' | t }}</h1>
+    <p class="lead">{{ 'home.heroText' | t }}</p>
+
+    <!-- #term = a template reference: gives us the <input> element itself -->
+    <form class="search" role="search" (submit)="$event.preventDefault(); search(term.value)">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+      <input
+        #term
+        class="input"
+        type="search"
+        name="search"
+        [placeholder]="'home.searchPlaceholder' | t"
+        [attr.aria-label]="'home.searchPlaceholder' | t" />
+      <button type="submit" class="btn btn-primary">{{ 'home.searchBtn' | t }}</button>
+    </form>
+
+    <div class="hero-actions">
+      <a routerLink="/products" class="btn btn-outline">{{ 'home.shopNow' | t }}</a>
+      <a routerLink="/" fragment="categories" class="btn btn-soft">{{ 'home.browseCategories' | t }}</a>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Benefits ============ -->
+<section class="container">
+  <ul class="benefits">
+    @for (b of benefits; track b.title) {
+      <li>
+        <span class="benefit-icon" aria-hidden="true">
+          @switch (b.icon) {
+            @case ('shield') {
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.7 9a1 1 0 0 1-.6 0C7.5 20.5 4 18 4 13V6l8-3 8 3z" /><path d="m9 12 2 2 4-4" /></svg>
+            }
+            @case ('cash') {
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="2" y="6" width="20" height="12" rx="2" /><circle cx="12" cy="12" r="2.5" /></svg>
+            }
+            @case ('card') {
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="2" y="5" width="20" height="14" rx="2" /><path d="M2 10h20M6 15h4" /></svg>
+            }
+            @case ('pharmacist') {
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6M12 12v6M9 15h6" /></svg>
+            }
+          }
+        </span>
+        <span>
+          <strong>{{ b.title | t }}</strong>
+          <small class="muted">{{ b.text | t }}</small>
+        </span>
+      </li>
+    }
+  </ul>
+</section>

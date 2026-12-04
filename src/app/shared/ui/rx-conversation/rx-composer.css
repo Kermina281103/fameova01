@@ -1,0 +1,15 @@
+/* Message box of the prescription conversation (split for the style budget) */
+.composer { display: grid; gap: var(--space-2); }
+.composer textarea { min-height: 64px; }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.bar .btn { margin-inline-start: auto; }
+.attach { display: inline-flex; align-items: center; gap: 6px; color: var(--color-primary); font-size: var(--font-size-sm); font-weight: 600; cursor: pointer; }
+.attach.disabled { opacity: 0.4; cursor: not-allowed; }
+.hint { font-size: 11px; }
+.file-chip { display: inline-flex; justify-self: start; align-items: center; gap: var(--space-2); padding: 4px 4px 4px 12px; border-radius: var(--radius-full); background: var(--color-primary-soft); font-size: var(--font-size-sm); }
+.x { width: 24px; height: 24px; border: 0; border-radius: 50%; background: none; cursor: pointer; font-size: 16px; line-height: 1; }
+.x:hover { background: rgba(0, 0, 0, 0.08); }
+@media (max-width: 560px) { .hint { display: none; } .msg { max-width: 94%; } }
+.event { display: grid; justify-items: center; gap: 2px; justify-self: center; max-width: 90%; padding: 6px 14px; border-radius: var(--radius-full); background: var(--color-surface); border: 1px dashed var(--color-brand); color: var(--color-primary); font-size: var(--font-size-xs); font-weight: 700; text-align: center; }
+.event time { color: var(--color-muted); font-weight: 400; font-size: 10px; }
+.event.sale { border-style: solid; border-color: var(--color-success); color: var(--color-success); }

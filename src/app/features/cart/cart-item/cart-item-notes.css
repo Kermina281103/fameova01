@@ -1,0 +1,5 @@
+/* Stock notes of a cart line (split for the style budget) */
+.note { justify-self: start; margin-top: 2px; padding: 2px var(--space-2); border-radius: var(--radius-sm); font-size: var(--font-size-xs); font-weight: 600; }
+.note.danger { background: var(--color-danger-soft); color: var(--color-danger); }
+.note.warning { background: var(--color-surface); color: var(--color-warning); }
+.link { padding: 0; color: inherit; font-weight: 600; text-decoration: underline; }

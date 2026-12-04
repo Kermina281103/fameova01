@@ -1,0 +1,15 @@
+/* How-it-works list, status panel, clarification and items (split for the style budget) */
+.steps-box { display: grid; gap: var(--space-3); }
+.how { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.how li { display: grid; grid-template-columns: 28px 1fr; gap: var(--space-2); font-size: var(--font-size-sm); }
+.how .n { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--color-primary-soft); color: var(--color-primary); font-weight: 700; font-size: var(--font-size-xs); }
+
+.status-panel { display: grid; gap: var(--space-4); }
+.status-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.qa { display: grid; gap: var(--space-2); padding: var(--space-4); border-radius: var(--radius-md); background: var(--color-warning-soft); }
+.qa.answered { background: var(--color-surface-alt); }
+.items { width: 100%; border-collapse: collapse; font-size: var(--font-size-sm); }
+.items th, .items td { padding: var(--space-2) 0; border-bottom: 1px solid var(--color-border); text-align: start; }
+.items .num { text-align: end; white-space: nowrap; }
+.decide { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.reply-form { display: grid; gap: var(--space-3); }

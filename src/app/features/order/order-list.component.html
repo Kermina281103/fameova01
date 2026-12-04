@@ -1,0 +1,46 @@
+<section class="container page">
+  <app-breadcrumb [items]="breadcrumb" />
+  <h1 class="page-title">{{ 'orders.title' | t }}</h1>
+
+  @let r = result();
+  @switch (r.status) {
+    @case ('loading') {
+      <div class="list">
+        @for (i of skeletons; track i) {
+          <div class="skeleton row-skeleton"></div>
+        }
+      </div>
+    }
+    @case ('error') {
+      <app-state-message type="error" title="common.loadError" [message]="r.errorKey">
+        <button type="button" class="btn btn-outline" (click)="retry()">{{ 'common.retry' | t }}</button>
+      </app-state-message>
+    }
+    @case ('ready') {
+      @if (r.data.items.length) {
+        <p class="hint">{{ 'orders.oldestFirst' | t }}</p>
+        <ul class="list">
+          @for (o of r.data.items; track o.id) {
+            <li class="row">
+              <div class="main">
+                <a class="title" [routerLink]="['/orders', o.id]">{{ 'orders.order' | t: { id: o.id } }}</a>
+                <span class="date">{{ o.orderDate | localDate: 'datetime' }}</span>
+              </div>
+              <div class="badges">
+                <app-status-badge kind="order" [value]="o.orderStatus" />
+                <app-status-badge kind="payment" [value]="o.paymentStatus" />
+              </div>
+              <app-price class="total" [value]="o.total" />
+              <a class="btn btn-outline btn-sm" [routerLink]="['/orders', o.id]">{{ 'orders.view' | t }}</a>
+            </li>
+          }
+        </ul>
+        <app-pagination [page]="pageIndex()" [totalPages]="r.data.totalPage" (pageChange)="goToPage($event)" />
+      } @else {
+        <app-state-message title="orders.empty">
+          <a routerLink="/products" class="btn btn-primary">{{ 'home.shopNow' | t }}</a>
+        </app-state-message>
+      }
+    }
+  }
+</section>

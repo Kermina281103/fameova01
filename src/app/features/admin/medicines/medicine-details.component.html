@@ -1,0 +1,178 @@
+@let d = data();
+@switch (d.status) {
+  @case ('loading') {
+    <div class="skeleton" style="height: 140px; border-radius: var(--radius-lg); margin-bottom: var(--space-4)"></div>
+    <div class="skeleton" style="height: 320px; border-radius: var(--radius-lg)"></div>
+  }
+  @case ('error') {
+    @if (d.httpStatus === 404) {
+      <app-state-message title="medicine.notFound">
+        <a routerLink="/admin/medicines" class="btn btn-outline">{{ 'admin.medicines' | t }}</a>
+      </app-state-message>
+    } @else {
+      <app-state-message type="error" title="common.loadError" [message]="d.errorKey">
+        <button type="button" class="btn btn-outline" (click)="retry()">{{ 'common.retry' | t }}</button>
+      </app-state-message>
+    }
+  }
+  @case ('ready') {
+    @let m = d.data.medicine;
+    @let s = summary();
+
+    <div class="head">
+      <div class="title-block">
+        <a routerLink="/admin/medicines" class="muted small">‹ {{ 'admin.medicines' | t }}</a>
+        <h1>
+          {{ m.name }}
+          @if (m.requiresPrescription) {
+            <span class="badge badge-warning">{{ 'medicine.rxBadge' | t }}</span>
+          }
+        </h1>
+        <p class="muted small">
+          #{{ m.id }} · {{ m.categoryName }} · {{ m.dosageForm }} · <span dir="ltr">{{ m.concentration }}</span>
+          @if (m.activeIngredient) {
+            · <span dir="ltr">{{ m.activeIngredient }}</span>
+          }
+        </p>
+      </div>
+      <a class="btn btn-outline btn-sm" [routerLink]="['/admin/medicines', m.id, 'edit']">{{ 'admin.edit' | t }}</a>
+    </div>
+
+    <!-- ===== Summary ===== -->
+    <div class="cards">
+      <div class="card">
+        <span class="label">{{ 'medicine.currentStock' | t }}</span>
+        <strong class="value">{{ m.stock }}</strong>
+        <span class="badge" [class]="'badge badge-' + stockTone(m.stock)">{{ stockLabel(m.stock) | t }}</span>
+      </div>
+      <div class="card">
+        <span class="label">{{ 'medicine.batchCount' | t }}</span>
+        <strong class="value">{{ d.data.batches.length }}</strong>
+        <span class="muted small">{{ 'medicine.batchUnits' | t: { n: s?.batchTotal ?? 0 } }}</span>
+      </div>
+      <div class="card">
+        <span class="label">{{ 'medicine.nextExpiry' | t }}</span>
+        <strong class="value small-value">{{ s?.nextExpiry ? (s!.nextExpiry | localDate) : '—' }}</strong>
+        @if ((s?.expiringQty ?? 0) > 0) {
+          <span class="badge badge-warning">{{ 'medicine.expiringUnits' | t: { n: s!.expiringQty } }}</span>
+        }
+      </div>
+      <div class="card">
+        <span class="label">{{ 'medicine.expiredUnits' | t }}</span>
+        <strong class="value" [class.text-danger]="(s?.expiredQty ?? 0) > 0">{{ s?.expiredQty ?? 0 }}</strong>
+        <span class="muted small"><app-price [value]="m.price" /></span>
+      </div>
+    </div>
+
+    @if (s?.mismatch) {
+      <div class="alert alert-warning note">
+        {{ 'medicine.mismatch' | t: { stock: m.stock, batches: s!.batchTotal } }}
+        <small class="details">{{ 'medicine.mismatchHow' | t }}</small>
+        @if (confirmSync()) {
+          <div class="confirm" style="margin-top: var(--space-2)">
+            <span class="small">{{ 'medicine.syncConfirm' | t: { n: s!.batchTotal } }}</span>
+            <button type="button" class="btn btn-primary btn-sm" [disabled]="busy()" (click)="syncStock()">{{ 'admin.confirm' | t }}</button>
+            <button type="button" class="btn btn-outline btn-sm" (click)="confirmSync.set(false)">{{ 'admin.cancel' | t }}</button>
+          </div>
+        } @else {
+          <div style="margin-top: var(--space-2)">
+            <button type="button" class="btn btn-outline btn-sm" (click)="confirmSync.set(true)">{{ 'medicine.syncStock' | t }}</button>
+          </div>
+        }
+      </div>
+    }
+    @if ((s?.uncosted ?? 0) > 0) {
+      <div class="alert alert-info note">{{ 'medicine.uncostedBatches' | t: { n: s!.uncosted } }}</div>
+    }
+
+    <!-- ===== Batches ===== -->
+    <section class="panel">
+      <div class="panel-head">
+        <h2>{{ 'medicine.batches' | t }}</h2>
+        <a class="btn btn-primary btn-sm" [routerLink]="['/admin/medicines', m.id, 'batches', 'create']">+ {{ 'batch.add' | t }}</a>
+      </div>
+      @if (formError() !== null) {
+        <div class="alert alert-danger" role="alert">
+          {{ 'admin.actionFailed' | t }}
+          @if (formError()) {
+            <small class="details" dir="ltr">{{ formError() }}</small>
+          }
+        </div>
+      }
+
+      @if (d.data.batches.length) {
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>{{ 'batch.number' | t }}</th>
+                <th>{{ 'batch.expiry' | t }}</th>
+                <th>{{ 'admin.colStatus' | t }}</th>
+                <th class="num">{{ 'batch.quantity' | t }}</th>
+                <th class="num">{{ 'batch.unitCost' | t }}</th>
+                <th>{{ 'admin.colActions' | t }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (b of d.data.batches; track b.id) {
+                @let info = expiryInfo(b.expiryDate);
+                <tr [class.expired]="info.state === 'expired'">
+                  <td><strong dir="ltr">{{ b.batchNumber }}</strong></td>
+                  <td class="small">{{ b.expiryDate | localDate }}</td>
+                  <td>
+                    <span class="badge" [class]="'badge badge-' + info.tone">
+                      @if (info.state === 'expiring') {
+                        {{ info.label | t: { n: info.days } }}
+                      } @else {
+                        {{ info.label | t }}
+                      }
+                    </span>
+                  </td>
+                  <td class="num"><strong>{{ b.quantity }}</strong></td>
+                  <td class="num">
+                    @if (b.unitCost !== null) {
+                      <app-price [value]="b.unitCost" />
+                    } @else {
+                      <span class="badge badge-warning">{{ 'batch.noCost' | t }}</span>
+                    }
+                  </td>
+                  <td>
+                    @if (confirmDeleteId() === b.id) {
+                      <div class="confirm">
+                        <span class="small">{{ 'batch.deleteConfirm' | t: { n: b.quantity } }}</span>
+                        <button type="button" class="btn btn-danger btn-sm" [disabled]="busy()" (click)="remove(b)">{{ 'admin.yesDelete' | t }}</button>
+                        <button type="button" class="btn btn-outline btn-sm" (click)="confirmDeleteId.set(null)">{{ 'admin.cancel' | t }}</button>
+                      </div>
+                    } @else {
+                      <div class="actions">
+                        <a class="btn btn-outline btn-sm" [routerLink]="['/admin/medicines', m.id, 'batches', 'edit', b.id]">{{ 'admin.edit' | t }}</a>
+                        <button type="button" class="btn btn-outline btn-sm text-danger" (click)="confirmDeleteId.set(b.id)">{{ 'admin.delete' | t }}</button>
+                      </div>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <app-state-message title="batch.none" message="batch.noneHint">
+          <a class="btn btn-primary" [routerLink]="['/admin/medicines', m.id, 'batches', 'create']">+ {{ 'batch.add' | t }}</a>
+        </app-state-message>
+      }
+    </section>
+
+    @if (m.variants.length > 1) {
+      <section class="panel" style="margin-top: var(--space-4)">
+        <h2>{{ 'medicine.variants' | t }}</h2>
+        <div class="actions">
+          @for (v of m.variants; track v.id) {
+            <a class="btn btn-sm" [class.btn-primary]="v.id === m.id" [class.btn-outline]="v.id !== m.id" [routerLink]="['/admin/medicines', v.id]">
+              {{ v.variantLabel }} · {{ v.stock }}
+            </a>
+          }
+        </div>
+      </section>
+    }
+  }
+}

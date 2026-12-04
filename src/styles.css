@@ -57,7 +57,8 @@
 
   /* ----- Layout ----- */
   --container: 1240px;
-  --header-height: 76px;
+  /* storefront header: 3px line + 74px bar + 46px nav row (66px on mobile, see bottom) */
+  --header-height: 124px;
   --transition: 180ms ease;
 }
 
@@ -177,4 +178,147 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* ===================== Page building blocks (Phase B) ===================== */
+.page { padding-block: var(--space-6) var(--space-8); }
+.page-title { font-size: var(--font-size-2xl); }
+
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
+}
+.section-head h2 { font-size: var(--font-size-xl); }
+.section-head a { color: var(--color-primary); font-size: var(--font-size-sm); font-weight: 600; }
+.section-head a:hover { text-decoration: underline; }
+
+/* Product grid used by home, catalog and "related products" */
+.product-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--space-5);
+}
+@media (max-width: 560px) {
+  .product-grid { grid-template-columns: repeat(2, 1fr); gap: var(--space-3); }
+}
+
+.alert {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+.alert-danger { background: var(--color-danger-soft); color: var(--color-danger); }
+.alert-warning { background: var(--color-warning-soft); color: var(--color-warning); }
+.alert-info { background: var(--color-primary-soft); color: var(--color-primary); }
+.alert-success { background: var(--color-success-soft); color: var(--color-success); }
+
+/* ============================================================
+   Shared building blocks (used by many pages, so they live here
+   once instead of being copied into every component's CSS)
+   ============================================================ */
+
+/* White box with a border */
+.panel {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+.panel > h2 { font-size: var(--font-size-base); }
+
+/* Form field: label + input + error */
+.field { display: grid; gap: var(--space-1); }
+.field > label { font-size: var(--font-size-sm); font-weight: 600; }
+.field .error { color: var(--color-danger); font-size: var(--font-size-xs); font-weight: 600; }
+.field .hint { color: var(--color-muted); font-size: var(--font-size-xs); }
+.input.invalid, .select.invalid { border-color: var(--color-danger); }
+.row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }
+
+.check { display: flex; align-items: center; gap: var(--space-2); font-size: var(--font-size-sm); cursor: pointer; }
+.check input { width: 18px; height: 18px; accent-color: var(--color-primary); }
+
+.alert .details { display: block; margin: var(--space-1) 0 0; font-weight: 400; }
+ul.details { padding-inline-start: var(--space-4); }
+
+.btn-danger { background: var(--color-danger); color: #fff; }
+.btn-danger:hover:not(:disabled) { filter: brightness(0.92); }
+.text-danger { color: var(--color-danger); }
+.muted { color: var(--color-muted); }
+.small { font-size: var(--font-size-sm); }
+
+/* Label: value lines (order totals, account details) */
+.facts { display: grid; gap: var(--space-2); margin: 0; }
+.facts > div { display: flex; justify-content: space-between; gap: var(--space-3); }
+.facts dt { color: var(--color-muted); }
+.facts dd { margin: 0; }
+
+@media (max-width: 480px) {
+  .row-2 { grid-template-columns: 1fr; }
+}
+textarea.input { height: auto; padding-block: var(--space-2); resize: vertical; }
+
+/* Page with a side column (cart, checkout, order details) */
+.with-sidebar { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--space-5); align-items: start; }
+.sticky-summary {
+  position: sticky;
+  top: calc(var(--header-height) + var(--space-4));
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+.sticky-summary h2 { font-size: var(--font-size-lg); }
+@media (max-width: 900px) {
+  .with-sidebar { grid-template-columns: 1fr; }
+  .sticky-summary { position: static; }
+}
+
+/* Small rounded label (category name) */
+.chip {
+  align-self: flex-start;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+}
+
+/* The storefront header is shorter on mobile (no nav row) */
+@media (max-width: 900px) {
+  :root { --header-height: 66px; }
+}
+
+/* ===================== Reading comfort (/settings/display) ===================== */
+html.ds-text-large {
+  --font-size-xs: 14px; --font-size-sm: 16px; --font-size-base: 18px; --font-size-lg: 20px;
+  --font-size-xl: 24px; --font-size-2xl: 30px; --font-size-3xl: 38px;
+}
+html.ds-text-xlarge {
+  --font-size-xs: 16px; --font-size-sm: 18px; --font-size-base: 20px; --font-size-lg: 22px;
+  --font-size-xl: 26px; --font-size-2xl: 32px; --font-size-3xl: 40px;
+}
+html.ds-contrast {
+  --color-text: #111111; --color-muted: #4A4440; --color-border: #A89A90;
+  --color-primary: #7A4636; --color-primary-hover: #5E3428; --color-brand: #7A4636;
+}
+html.ds-contrast .btn, html.ds-contrast .input { border-width: 2px; }
+html.ds-reduce-motion *, html.ds-reduce-motion *::before, html.ds-reduce-motion *::after {
+  animation-duration: 0.01ms !important; animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important; scroll-behavior: auto !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+/* Room for the mobile tab bar (storefront + admin) */
+@media (max-width: 760px) {
+  body.has-tabbar { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
 }

@@ -1,0 +1,118 @@
+<div class="head">
+  <h1>{{ (isEdit() ? 'admin.editProduct' : 'admin.newProduct') | t }}</h1>
+  <a routerLink="/admin/products" class="btn btn-outline btn-sm">{{ 'admin.cancel' | t }}</a>
+</div>
+
+@let d = data();
+@switch (d.status) {
+  @case ('loading') {
+    <div class="skeleton" style="height: 420px; border-radius: var(--radius-lg)"></div>
+  }
+  @case ('error') {
+    <app-state-message type="error" title="common.loadError" [message]="d.errorKey">
+      <button type="button" class="btn btn-outline" (click)="retry()">{{ 'common.retry' | t }}</button>
+    </app-state-message>
+  }
+  @case ('ready') {
+    <form class="panel product-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      @let nameError = errorMessage(form.controls.name);
+      <div class="field">
+        <label for="p-name">{{ 'admin.colName' | t }}</label>
+        <input id="p-name" class="input" formControlName="name" [class.invalid]="nameError" [attr.aria-invalid]="!!nameError" />
+        @if (nameError) {
+          <span class="error">{{ nameError.key | t: nameError.params }}</span>
+        }
+      </div>
+
+      <div class="row-2">
+        @let priceError = errorMessage(form.controls.price, 'admin.validation.price');
+        <div class="field">
+          <label for="p-price">{{ 'admin.price' | t }}</label>
+          <input id="p-price" class="input" inputmode="decimal" dir="ltr" formControlName="price" [class.invalid]="priceError" [attr.aria-invalid]="!!priceError" />
+          @if (priceError) {
+            <span class="error">{{ priceError.key | t }}</span>
+          }
+        </div>
+
+        @let costError = errorMessage(form.controls.purchaseCost, 'batch.unitCostInvalid');
+        <div class="field" [hidden]="form.controls.purchaseCost.disabled">
+          <label for="p-cost">{{ 'admin.purchaseCost' | t }} <span class="muted small">({{ 'common.optional' | t }})</span></label>
+          <input id="p-cost" class="input" inputmode="decimal" dir="ltr" formControlName="purchaseCost" [class.invalid]="costError" [attr.aria-invalid]="!!costError" />
+          @if (costError) {
+            <span class="error">{{ costError.key | t }}</span>
+          } @else {
+            <span class="hint">{{ 'admin.purchaseCostHint' | t }}</span>
+          }
+        </div>
+
+        @let stockError = errorMessage(form.controls.stock, 'admin.validation.wholeNumber');
+        <div class="field">
+          <label for="p-stock">{{ (isEdit() ? 'admin.colStock' : 'admin.initialStock') | t }}</label>
+          <input id="p-stock" class="input" inputmode="numeric" dir="ltr" formControlName="stock" [class.invalid]="stockError" />
+          @if (stockError) {
+            <span class="error">{{ stockError.key | t }}</span>
+          } @else if (isEdit()) {
+            <span class="hint">{{ 'admin.stockFromButton' | t }}</span>
+          }
+        </div>
+      </div>
+
+      @let catError = errorMessage(form.controls.categoryId);
+      <div class="field">
+        <label for="p-cat">{{ 'products.category' | t }}</label>
+        <select id="p-cat" class="select" formControlName="categoryId" [class.invalid]="catError" [attr.aria-invalid]="!!catError">
+          <option value="" disabled>{{ 'admin.chooseCategory' | t }}</option>
+          @for (c of d.data.categories; track c.id) {
+            <option [value]="c.id">{{ c.name }}</option>
+          }
+        </select>
+        @if (catError) {
+          <span class="error">{{ catError.key | t }}</span>
+        }
+      </div>
+
+      <div class="field">
+        <label for="p-desc">{{ 'admin.description' | t }} <small>({{ 'common.optional' | t }})</small></label>
+        <textarea id="p-desc" class="input" rows="4" formControlName="description"></textarea>
+      </div>
+
+      <div class="row-2">
+        @let groupError = errorMessage(form.controls.productGroupId, 'admin.validation.wholeNumber');
+        <div class="field">
+          <label for="p-group">{{ 'admin.groupId' | t }} <small>({{ 'common.optional' | t }})</small></label>
+          <input id="p-group" class="input" inputmode="numeric" dir="ltr" formControlName="productGroupId" [class.invalid]="groupError" />
+          @if (groupError) {
+            <span class="error">{{ groupError.key | t }}</span>
+          } @else {
+            <span class="hint">{{ (isEdit() ? 'admin.groupIdEditHint' : 'admin.groupIdHint') | t }}</span>
+          }
+        </div>
+
+        <div class="field">
+          <label for="p-variant">{{ 'admin.variantLabel' | t }} <small>({{ 'common.optional' | t }})</small></label>
+          <input id="p-variant" class="input" formControlName="variantLabel" />
+          <span class="hint">{{ 'admin.variantHint' | t }}</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="p-image">{{ 'admin.image' | t }} <small>({{ 'common.optional' | t }})</small></label>
+        <app-image-picker inputId="p-image" [(file)]="image" [currentUrl]="d.data.product?.imageUrl ?? null" />
+      </div>
+
+      @if (failure() !== null) {
+        <div class="alert alert-danger" role="alert">
+          {{ 'admin.actionFailed' | t }}
+          @if (failure()) {
+            <small class="details" dir="ltr">{{ failure() }}</small>
+          }
+        </div>
+      }
+
+      <div class="confirm">
+        <button type="submit" class="btn btn-primary" [disabled]="saving()">{{ (saving() ? 'admin.saving' : 'admin.save') | t }}</button>
+        <a routerLink="/admin/products" class="btn btn-outline">{{ 'admin.cancel' | t }}</a>
+      </div>
+    </form>
+  }
+}

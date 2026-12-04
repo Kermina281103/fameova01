@@ -1,0 +1,132 @@
+<app-home-rx-card />
+<app-home-hero/>
+
+<!-- ============ 3) Categories (GET /api/Category) ============ -->
+<section id="categories" class="section container">
+  <div class="section-head">
+    <h2>{{ 'home.categoriesTitle' | t }}</h2>
+    <a routerLink="/products">{{ 'common.viewAll' | t }} <span class="flip-rtl" aria-hidden="true">→</span></a>
+  </div>
+
+  @let cats = categories();
+  @switch (cats.status) {
+    @case ('loading') {
+      <div class="category-grid">
+        @for (i of skeletons; track i) {
+          <div class="skeleton category-skeleton"></div>
+        }
+      </div>
+    }
+    @case ('error') {
+      <app-state-message type="error" title="common.loadError" [message]="cats.errorKey">
+        <button type="button" class="btn btn-outline" (click)="reloadCategories.update((n) => n + 1)">{{ 'common.retry' | t }}</button>
+      </app-state-message>
+    }
+    @case ('ready') {
+      @if (cats.data.length) {
+        <div class="category-grid">
+          @for (c of cats.data; track c.id) {
+            <app-category-card [category]="c" />
+          }
+        </div>
+      } @else {
+        <app-state-message title="home.categoriesEmpty" />
+      }
+    }
+  }
+</section>
+
+<!-- ============ 4) Featured products (GET /api/product/get-all) ============ -->
+<section class="section container">
+  <div class="section-head">
+    <h2>{{ 'home.featuredTitle' | t }}</h2>
+    <a routerLink="/products">{{ 'common.viewAll' | t }} <span class="flip-rtl" aria-hidden="true">→</span></a>
+  </div>
+
+  @let featuredState = featured();
+  @switch (featuredState.status) {
+    @case ('loading') {
+      <div class="product-grid">
+        @for (i of skeletons; track i) {
+          <app-product-card-skeleton />
+        }
+      </div>
+    }
+    @case ('error') {
+      <app-state-message type="error" title="common.loadError" [message]="featuredState.errorKey">
+        <button type="button" class="btn btn-outline" (click)="reloadFeatured.update((n) => n + 1)">{{ 'common.retry' | t }}</button>
+      </app-state-message>
+    }
+    @case ('ready') {
+      @if (featuredState.data.length) {
+        <div class="product-grid">
+          @for (p of featuredState.data; track p.id) {
+            <app-product-card [product]="p" />
+          }
+        </div>
+      } @else {
+        <app-state-message title="home.productsEmpty" />
+      }
+    }
+  }
+</section>
+
+<!-- ============ 5) Promo banner ============ -->
+<section class="container">
+  <div class="promo">
+    <div>
+      <h2>{{ 'home.promoTitle' | t }}</h2>
+      <p>{{ 'home.promoText' | t }}</p>
+    </div>
+    <a routerLink="/products" [queryParams]="{ sort: 'price' }" class="btn btn-primary btn-lg">{{ 'home.promoBtn' | t }}</a>
+  </div>
+</section>
+
+<!-- ============ 6) Best prices (sort=price) ============ -->
+@let best = bestPrices();
+@if (best.status !== 'error') {
+  <section class="section container">
+    <div class="section-head">
+      <h2>{{ 'home.bestPricesTitle' | t }}</h2>
+      <a routerLink="/products" [queryParams]="{ sort: 'price' }">{{ 'common.viewAll' | t }} <span class="flip-rtl" aria-hidden="true">→</span></a>
+    </div>
+    <div class="product-grid">
+      @if (best.status === 'ready') {
+        @for (p of best.data; track p.id) {
+          <app-product-card [product]="p" />
+        }
+      } @else {
+        @for (i of skeletons; track i) {
+          <app-product-card-skeleton />
+        }
+      }
+    </div>
+  </section>
+}
+
+<!-- ============ 7) Category spotlight (first category) ============ -->
+@let spot = spotlight();
+@if (spot.status === 'ready' && spot.data; as s) {
+  <section class="section container">
+    <div class="section-head">
+      <h2>{{ 'home.spotlightTitle' | t: { name: s.category.name } }}</h2>
+      <a routerLink="/products" [queryParams]="{ categoryId: s.category.id }">{{ 'common.viewAll' | t }} <span class="flip-rtl" aria-hidden="true">→</span></a>
+    </div>
+    <div class="product-grid">
+      @for (p of s.products; track p.id) {
+        <app-product-card [product]="p" />
+      }
+    </div>
+  </section>
+}
+
+<!-- ============ 8) Call to action ============ -->
+<section class="container">
+  <div class="cta">
+    <div>
+      <h2>{{ 'home.ctaTitle' | t }}</h2>
+      <p>{{ 'home.ctaText' | t }}</p>
+    </div>
+    <a routerLink="/register" class="btn btn-outline btn-lg">{{ 'nav.register' | t }}</a>
+  </div>
+</section>

@@ -1,0 +1,84 @@
+<div class="head">
+  <h1>{{ 'admin.categories' | t }}</h1>
+  <a routerLink="/admin/categories/create" class="btn btn-primary btn-sm">+ {{ 'admin.newCategory' | t }}</a>
+</div>
+
+<form class="toolbar" role="search" (submit)="$event.preventDefault(); applySearch(q.value)">
+  <input #q type="search" class="input" [value]="search() ?? ''" [placeholder]="'admin.searchCategories' | t" [attr.aria-label]="'admin.search' | t" />
+  <button type="submit" class="btn btn-outline btn-sm">{{ 'admin.search' | t }}</button>
+</form>
+
+@let r = result();
+@switch (r.status) {
+  @case ('loading') {
+    @for (i of skeletons; track i) {
+      <div class="skeleton row-skeleton"></div>
+    }
+  }
+  @case ('error') {
+    <app-state-message type="error" title="common.loadError" [message]="r.errorKey">
+      <button type="button" class="btn btn-outline" (click)="retry()">{{ 'common.retry' | t }}</button>
+    </app-state-message>
+  }
+  @case ('ready') {
+    @if (r.data.items.length) {
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>{{ 'admin.colImage' | t }}</th>
+              <th>{{ 'admin.colName' | t }}</th>
+              <th class="num">{{ 'admin.colOrder' | t }}</th>
+              <th>{{ 'admin.colStatus' | t }}</th>
+              <th>{{ 'admin.colActions' | t }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (c of r.data.items; track c.id) {
+              <tr>
+                <td>
+                  @if (c.imageUrl) {
+                    <img class="thumb" [src]="c.imageUrl" alt="" loading="lazy" />
+                  } @else {
+                    <span class="thumb" style="display: inline-block"></span>
+                  }
+                </td>
+                <td>
+                  <strong>{{ c.name }}</strong>
+                  @if (c.description) {
+                    <div class="muted small">{{ c.description }}</div>
+                  }
+                </td>
+                <td class="num">{{ c.displayOrder }}</td>
+                <td>
+                  <span class="badge" [class.badge-success]="c.isActive" [class.badge-warning]="!c.isActive">
+                    {{ (c.isActive ? 'admin.active' : 'admin.inactive') | t }}
+                  </span>
+                </td>
+                <td>
+                  @if (confirmDelete() === c.id) {
+                    <div class="confirm">
+                      <span class="small">{{ 'admin.deleteConfirm' | t: { name: c.name } }}</span>
+                      <button type="button" class="btn btn-danger btn-sm" [disabled]="busyId() === c.id" (click)="remove(c)">{{ 'admin.yesDelete' | t }}</button>
+                      <button type="button" class="btn btn-outline btn-sm" (click)="confirmDelete.set(null)">{{ 'admin.cancel' | t }}</button>
+                    </div>
+                  } @else {
+                    <div class="actions">
+                      <a class="btn btn-outline btn-sm" [routerLink]="['/admin/categories/edit', c.id]">{{ 'admin.edit' | t }}</a>
+                      <button type="button" class="btn btn-outline btn-sm text-danger" (click)="confirmDelete.set(c.id)">{{ 'admin.delete' | t }}</button>
+                    </div>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="pager">
+        <app-pagination [page]="pageIndex()" [totalPages]="r.data.totalPage" (pageChange)="goToPage($event)" />
+      </div>
+    } @else {
+      <app-state-message title="admin.noResults" />
+    }
+  }
+}

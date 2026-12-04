@@ -1,0 +1,88 @@
+<section class="container page">
+  <app-breadcrumb [items]="breadcrumb" />
+
+  <header class="cart-head">
+    <h1 class="page-title">{{ 'cart.title' | t }}</h1>
+    @if (cart.count() > 0) {
+      <span class="count">{{ 'cart.itemsCount' | t: { n: cart.count() } }}</span>
+    }
+  </header>
+
+  @if (cart.error() === 'save') {
+    <p class="alert alert-danger" role="alert">{{ 'cart.saveError' | t }}</p>
+  }
+
+  @if (cart.loading()) {
+    <div class="with-sidebar">
+      <div class="lines">
+        @for (i of [1, 2, 3]; track i) {
+          <div class="skeleton row-skeleton"></div>
+        }
+      </div>
+      <div class="skeleton" style="height: 240px; border-radius: var(--radius-lg)"></div>
+    </div>
+  } @else if (cart.error() === 'load') {
+    <app-state-message type="error" title="cart.loadError" message="common.serverDown">
+      <button type="button" class="btn btn-outline" (click)="cart.load()">{{ 'common.retry' | t }}</button>
+    </app-state-message>
+  } @else if (cart.isEmpty()) {
+    <app-state-message title="cart.empty" message="cart.emptyHint">
+      <a routerLink="/products" class="btn btn-primary">{{ 'home.shopNow' | t }}</a>
+    </app-state-message>
+  } @else {
+    <div class="with-sidebar">
+      <!-- ===== Items ===== -->
+      <section class="lines" [attr.aria-label]="'cart.title' | t">
+        <div class="lines-head" aria-hidden="true">
+          <span>{{ 'cart.colProduct' | t }}</span>
+          <span>{{ 'cart.colPrice' | t }}</span>
+          <span>{{ 'cart.colQty' | t }}</span>
+          <span class="end">{{ 'cart.colTotal' | t }}</span>
+          <span></span>
+        </div>
+        <ul class="list">
+          @for (item of cart.items(); track item.id) {
+            <li app-cart-item [item]="item" [info]="infoFor(item)" (quantityChange)="setQuantity(item, $event)" (remove)="cart.removeItem(item.id)"></li>
+          }
+        </ul>
+        <div class="list-actions">
+          <a routerLink="/products">‹ {{ 'cart.continue' | t }}</a>
+          <button type="button" class="link danger" (click)="cart.clear()">{{ 'cart.clear' | t }}</button>
+        </div>
+      </section>
+
+      <!-- ===== Summary ===== -->
+      <aside class="sticky-summary">
+        <h2>{{ 'cart.summary' | t }}</h2>
+        <dl class="facts">
+          <div>
+            <dt>{{ 'cart.subtotal' | t }} <span class="muted small">({{ 'cart.itemsCount' | t: { n: cart.count() } }})</span></dt>
+            <dd><app-price [value]="cart.subtotal()" /></dd>
+          </div>
+          <div>
+            <dt>{{ 'cart.delivery' | t }}</dt>
+            <dd class="muted small">{{ 'cart.deliveryLater' | t }}</dd>
+          </div>
+        </dl>
+        <div class="total">
+          <span>{{ 'orders.total' | t }}</span>
+          <app-price [value]="cart.subtotal()" />
+        </div>
+
+        @if (hasStockIssues()) {
+          <p class="alert alert-warning">{{ 'cart.hasIssues' | t }}</p>
+        }
+
+        @if (canCheckout()) {
+          <a routerLink="/checkout" class="btn btn-primary btn-lg">{{ 'cart.checkout' | t }}</a>
+        } @else {
+          <button type="button" class="btn btn-primary btn-lg" disabled>{{ 'cart.checkout' | t }}</button>
+        }
+        <p class="secure muted small">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
+          {{ 'cart.secureNote' | t }}
+        </p>
+      </aside>
+    </div>
+  }
+</section>

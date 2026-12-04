@@ -1,0 +1,103 @@
+<section class="container page">
+  <app-breadcrumb [items]="breadcrumb" />
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">{{ 'rx.newTitle' | t }}</h1>
+      <p>{{ 'rx.newIntro' | t }}</p>
+    </div>
+  </div>
+
+  <form class="with-sidebar" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <div style="display: grid; gap: var(--space-4)">
+      <section class="panel">
+        <h2>{{ 'rx.uploadTitle' | t }}</h2>
+        <app-rx-file-picker inputId="rx-file" [(file)]="file" [invalid]="submitted() && !file()" />
+      </section>
+
+      <section class="panel">
+        <h2>{{ 'checkout.address' | t }}</h2>
+
+        @let streetError = errorMessage(form.controls.street);
+        <div class="field">
+          <label for="rx-street">{{ 'checkout.street' | t }}</label>
+          <input id="rx-street" class="input" autocomplete="street-address" formControlName="street" [class.invalid]="streetError" [attr.aria-invalid]="!!streetError" />
+          @if (streetError) {
+            <span class="error">{{ streetError.key | t: streetError.params }}</span>
+          }
+        </div>
+
+        <div class="row-2">
+          @let cityError = errorMessage(form.controls.city);
+          <div class="field">
+            <label for="rx-city">{{ 'checkout.city' | t }}</label>
+            <input id="rx-city" class="input" autocomplete="address-level2" formControlName="city" [class.invalid]="cityError" [attr.aria-invalid]="!!cityError" />
+            @if (cityError) {
+              <span class="error">{{ cityError.key | t: cityError.params }}</span>
+            }
+          </div>
+          @let zipError = errorMessage(form.controls.zipCode, 'validation.zip');
+          <div class="field">
+            <label for="rx-zip">{{ 'checkout.zip' | t }}</label>
+            <input id="rx-zip" class="input" dir="ltr" inputmode="numeric" autocomplete="postal-code" formControlName="zipCode" [class.invalid]="zipError" />
+            @if (zipError) {
+              <span class="error">{{ zipError.key | t }}</span>
+            }
+          </div>
+        </div>
+
+        @let phoneError = errorMessage(form.controls.phoneNumber, 'validation.phone');
+        <div class="field">
+          <label for="rx-phone">{{ 'checkout.phone' | t }}</label>
+          <input id="rx-phone" class="input" type="tel" dir="ltr" inputmode="numeric" autocomplete="tel" placeholder="01xxxxxxxxx" formControlName="phoneNumber" [class.invalid]="phoneError" [attr.aria-invalid]="!!phoneError" />
+          @if (phoneError) {
+            <span class="error">{{ phoneError.key | t }}</span>
+          }
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>{{ 'rx.notes' | t }} <small class="muted">({{ 'common.optional' | t }})</small></h2>
+        <div class="field">
+          <label for="rx-notes" class="sr-only">{{ 'rx.notes' | t }}</label>
+          <textarea id="rx-notes" class="input" rows="4" maxlength="1000" formControlName="notes" [placeholder]="'rx.notesPlaceholder' | t"></textarea>
+          @if (!notesSupported) {
+            <span class="hint">{{ 'rx.notesUnavailable' | t }}</span>
+          }
+        </div>
+      </section>
+    </div>
+
+    <aside class="sticky-summary">
+      <h2>{{ 'rx.howTitle' | t }}</h2>
+      <ol class="how">
+        <li><span class="n">1</span><span>{{ 'rx.how1' | t }}</span></li>
+        <li><span class="n">2</span><span>{{ 'rx.how2' | t }}</span></li>
+        <li><span class="n">3</span><span>{{ 'rx.how3' | t }}</span></li>
+        <li><span class="n">4</span><span>{{ 'rx.how4' | t }}</span></li>
+      </ol>
+
+      @if (failure() !== null) {
+        <div class="alert alert-danger" role="alert">
+          {{ (uploadRefused() ? 'rx.uploadRefused' : failure() ? 'rx.submitFailed' : 'common.serverDown') | t }}
+          @if (failure()) {
+            <small class="details" dir="ltr">{{ failure() }}</small>
+          }
+        </div>
+      }
+
+      <button type="submit" class="btn btn-primary btn-lg" [disabled]="sending()">
+        {{ (sending() ? 'rx.sending' : 'rx.submit') | t }}
+      </button>
+      <a routerLink="/prescriptions" class="btn btn-outline">{{ 'admin.cancel' | t }}</a>
+      <p class="muted small">{{ 'rx.privacy' | t }}</p>
+    </aside>
+
+    <!-- phones: the send button is always within reach, above the tab bar -->
+    <div class="mobile-send">
+      <button type="submit" class="btn btn-primary btn-lg" [disabled]="sending()">
+        {{ (sending() ? 'rx.sending' : 'rx.submit') | t }}
+      </button>
+      <span>{{ 'rxUp.noPayNow' | t }}</span>
+    </div>
+  </form>
+</section>

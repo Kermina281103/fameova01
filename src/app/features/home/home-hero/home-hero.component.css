@@ -1,0 +1,85 @@
+/* ----- Hero ----- */
+.hero {
+  position: relative;
+  overflow: hidden;
+  padding-block: var(--space-8);
+  background: var(--color-primary-soft);
+  border-bottom: 1px solid var(--color-border);
+}
+/* thin rose-gold ring: echoes the circle in the logo */
+.hero::after {
+  content: '';
+  position: absolute;
+  width: 460px;
+  height: 460px;
+  top: -200px;
+  inset-inline-end: -140px;
+  border: 1px solid var(--color-brand);
+  border-radius: 50%;
+  opacity: 0.5;
+  pointer-events: none;
+}
+.hero-inner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  text-align: center;
+}
+.eyebrow { color: var(--color-primary); font-size: var(--font-size-sm); font-weight: 600; letter-spacing: 0.08em; }
+.hero h1 { max-width: 720px; font-size: var(--font-size-3xl); }
+.lead { max-width: 580px; color: var(--color-muted); font-size: var(--font-size-lg); }
+
+.search {
+  position: relative;
+  display: flex;
+  gap: var(--space-2);
+  width: 100%;
+  max-width: 620px;
+  margin-top: var(--space-3);
+  padding: 6px;
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+}
+.search svg { position: absolute; top: 50%; inset-inline-start: 20px; transform: translateY(-50%); color: var(--color-muted); }
+.search .input { border: none; padding-inline-start: 44px; }
+.search .input:focus { box-shadow: none; }
+.hero-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); margin-top: var(--space-2); }
+
+/* ----- Benefits ----- */
+.benefits {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-4);
+  margin: var(--space-6) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.benefits li { display: flex; align-items: center; gap: var(--space-3); }
+.benefits strong { display: block; font-size: var(--font-size-sm); }
+.benefits small { font-size: var(--font-size-xs); }
+.benefit-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  color: var(--color-primary);
+}
+
+/* ----- Responsive ----- */
+@media (max-width: 900px) {
+  .benefits { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 560px) {
+  .hero { padding-block: var(--space-7); }
+  .hero h1 { font-size: var(--font-size-2xl); }
+  .lead { font-size: var(--font-size-base); }
+  .search { flex-direction: column; }
+  .search svg { top: 28px; }
+}

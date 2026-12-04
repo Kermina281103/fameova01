@@ -1,0 +1,9 @@
+.meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-bottom: var(--space-4); }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: var(--space-4); align-items: start; }
+.side { display: grid; gap: var(--space-4); }
+.grand { padding-top: var(--space-2); border-top: 1px solid var(--color-border); font-weight: 700; }
+.ltr-start { text-align: start; }
+.actions-panel { display: grid; gap: var(--space-3); }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+}

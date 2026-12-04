@@ -1,0 +1,54 @@
+<form class="panel" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <div class="row-2">
+    @let nameError = errorMessage(form.controls.name);
+    <div class="field">
+      <label for="cat-name">{{ 'admin.colName' | t }}</label>
+      <input id="cat-name" class="input" formControlName="name" [class.invalid]="nameError" [attr.aria-invalid]="!!nameError" />
+      @if (nameError) {
+        <span class="error">{{ nameError.key | t: nameError.params }}</span>
+      }
+    </div>
+
+    @let orderError = errorMessage(form.controls.displayOrder, 'admin.validation.wholeNumber');
+    <div class="field">
+      <label for="cat-order">{{ 'admin.displayOrder' | t }} <small>({{ 'common.optional' | t }})</small></label>
+      <input id="cat-order" class="input" inputmode="numeric" dir="ltr" formControlName="displayOrder" [class.invalid]="orderError" />
+      @if (orderError) {
+        <span class="error">{{ orderError.key | t }}</span>
+      } @else {
+        <span class="hint">{{ 'admin.displayOrderHint' | t }}</span>
+      }
+    </div>
+  </div>
+
+  <div class="field">
+    <label for="cat-desc">{{ 'admin.description' | t }} <small>({{ 'common.optional' | t }})</small></label>
+    <textarea id="cat-desc" class="input" rows="2" formControlName="description"></textarea>
+  </div>
+
+  <div class="field">
+    <label for="cat-image">{{ 'admin.image' | t }}</label>
+    <app-image-picker inputId="cat-image" [(file)]="image" [currentUrl]="category()?.imageUrl ?? null" [invalid]="imageMissing()" />
+  </div>
+
+  @if (isEdit()) {
+    <label class="check">
+      <input type="checkbox" formControlName="isActive" />
+      {{ 'admin.isActive' | t }}
+    </label>
+  }
+
+  @if (failure() !== null) {
+    <div class="alert alert-danger" role="alert">
+      {{ 'admin.actionFailed' | t }}
+      @if (failure()) {
+        <small class="details" dir="ltr">{{ failure() }}</small>
+      }
+    </div>
+  }
+
+  <div class="confirm">
+    <button type="submit" class="btn btn-primary" [disabled]="saving()">{{ (saving() ? 'admin.saving' : 'admin.save') | t }}</button>
+    <button type="button" class="btn btn-outline" [disabled]="saving()" (click)="cancelled.emit()">{{ 'admin.cancel' | t }}</button>
+  </div>
+</form>

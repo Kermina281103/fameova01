@@ -1,0 +1,22 @@
+/* "The pharmacist needs your answer" card at the top of /prescriptions/:id */
+.rx-action { display: grid; gap: var(--space-4); margin-bottom: var(--space-5); padding: var(--space-5); border: 2px solid var(--color-warning); border-radius: var(--radius-lg); background: var(--color-warning-soft); scroll-margin-top: calc(var(--header-height) + var(--space-4)); animation: rx-pop 260ms ease; }
+.rx-action.sent { border-color: var(--color-success); background: var(--color-surface); }
+.act-head { display: flex; align-items: flex-start; gap: var(--space-3); }
+.act-head h2 { margin: 0; font-size: var(--font-size-lg); }
+.act-head p { margin: 2px 0 0; color: var(--color-muted); font-size: var(--font-size-sm); }
+.act-icon { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 50%; background: var(--color-warning); color: #fff; font-size: 22px; font-weight: 700; }
+.sent .act-icon { background: var(--color-success); }
+
+.bubble { display: grid; gap: var(--space-1); max-width: 640px; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); border-start-start-radius: 4px; background: var(--color-surface); border: 1px solid var(--color-border); }
+.bubble.mine { justify-self: end; border-radius: var(--radius-md); border-start-end-radius: 4px; background: var(--color-primary-soft); border-color: transparent; }
+.bubble .who { color: var(--color-muted); font-size: 12px; font-weight: 700; }
+.bubble p { margin: 0; white-space: pre-line; }
+.bubble .question { font-size: 1.05rem; font-weight: 600; }
+
+.quick { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.chip { height: 34px; padding: 0 var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-full); background: var(--color-surface); font-size: var(--font-size-sm); font-weight: 600; cursor: pointer; transition: border-color var(--transition), background var(--transition), color var(--transition); }
+.chip:hover { border-color: var(--color-primary); color: var(--color-primary); }
+.chip.on { border-color: var(--color-primary); background: var(--color-primary); color: #fff; }
+
+@keyframes rx-pop { from { opacity: 0; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .rx-action { animation: none; } }

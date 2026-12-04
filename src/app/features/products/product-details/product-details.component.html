@@ -1,0 +1,104 @@
+<section class="container page">
+  @let s = state();
+
+  @if (s.status === 'loading') {
+    <div class="details" aria-busy="true">
+      <div class="skeleton media-skeleton"></div>
+      <div class="info">
+        <div class="skeleton line" style="width: 30%"></div>
+        <div class="skeleton line lg" style="width: 80%"></div>
+        <div class="skeleton line lg" style="width: 40%"></div>
+        <div class="skeleton line" style="width: 100%"></div>
+        <div class="skeleton line" style="width: 90%"></div>
+      </div>
+    </div>
+  } @else if (isNotFound()) {
+    <app-state-message title="product.notFound" message="product.notFoundHint">
+      <a routerLink="/products" class="btn btn-primary">{{ 'product.backToProducts' | t }}</a>
+    </app-state-message>
+  } @else if (s.status === 'error') {
+    <app-state-message type="error" title="common.loadError" [message]="s.errorKey">
+      <button type="button" class="btn btn-outline" (click)="retry()">{{ 'common.retry' | t }}</button>
+    </app-state-message>
+  } @else if (product(); as p) {
+    <app-breadcrumb [items]="breadcrumb()" />
+
+    <div class="details">
+      <!-- ===== Image ===== -->
+      <div class="media">
+        @if (p.imageUrl) {
+          <img [src]="p.imageUrl" [alt]="p.name" />
+        } @else {
+          <svg class="placeholder" width="96" height="96" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z" /><path d="m8.5 8.5 7 7" /></svg>
+        }
+      </div>
+
+      <!-- ===== Info ===== -->
+      <div class="info">
+        <span class="category">{{ p.categoryName }}</span>
+        <h1 class="name">{{ p.name }}</h1>
+
+        <div class="price-row">
+          <app-price class="price" [value]="p.price" />
+          @if (p.stock <= 0) {
+            <span class="badge badge-danger">{{ 'product.outOfStock' | t }}</span>
+          } @else if (p.stock <= 5) {
+            <span class="badge badge-warning">{{ 'product.lowStock' | t: { n: p.stock } }}</span>
+          } @else {
+            <span class="badge badge-success">{{ 'product.inStock' | t }}</span>
+          }
+        </div>
+
+        @if (p.variants.length > 1) {
+          <div class="variants">
+            <span class="label">{{ 'product.size' | t }}</span>
+            <div class="variant-list">
+              @for (v of p.variants; track v.id) {
+                <a
+                  class="variant"
+                  [routerLink]="['/products', v.id]"
+                  [class.active]="v.id === p.id"
+                  [class.out]="v.stock <= 0"
+                  [attr.aria-current]="v.id === p.id ? 'true' : null">{{ v.variantLabel }}</a>
+              }
+            </div>
+          </div>
+        }
+
+        <div class="description">
+          <h2>{{ 'product.description' | t }}</h2>
+          <p>{{ p.description || ('product.noDescription' | t) }}</p>
+        </div>
+
+        <!-- ===== Buy ===== -->
+        <div class="buy">
+          <app-quantity-stepper [(value)]="quantity" [max]="maxAddable() || 1" [disabled]="maxAddable() === 0" />
+          <button type="button" class="btn btn-primary btn-lg add" [disabled]="maxAddable() === 0" (click)="addToCart()">
+            {{ (p.stock <= 0 ? 'product.outOfStock' : 'product.addToCart') | t }}
+          </button>
+        </div>
+
+        @if (inCart() > 0) {
+          <p class="in-cart">
+            {{ 'product.inCart' | t: { n: inCart() } }} ·
+            <a routerLink="/cart">{{ 'nav.cart' | t }}</a>
+          </p>
+        }
+      </div>
+    </div>
+
+    <!-- ===== Related products ===== -->
+    @if (related().length) {
+      <section class="section related">
+        <div class="section-head">
+          <h2>{{ 'product.related' | t }}</h2>
+        </div>
+        <div class="product-grid">
+          @for (r of related(); track r.id) {
+            <app-product-card [product]="r" />
+          }
+        </div>
+      </section>
+    }
+  }
+</section>

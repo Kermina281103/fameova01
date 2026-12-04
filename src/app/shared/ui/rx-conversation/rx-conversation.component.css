@@ -1,0 +1,19 @@
+/* Thread of a prescription conversation */
+:host { display: grid; gap: var(--space-3); }
+.head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-2); }
+.head h2 { font-size: var(--font-size-base); }
+
+.thread { display: grid; gap: var(--space-3); max-height: 460px; margin: 0; padding: var(--space-3); overflow-y: auto; list-style: none; background: var(--color-surface-alt); border-radius: var(--radius-md); }
+.msg { display: grid; gap: var(--space-1); max-width: min(86%, 560px); padding: var(--space-3); border-radius: var(--radius-md); border-start-start-radius: 4px; background: var(--color-surface); border: 1px solid var(--color-border); justify-self: start; }
+.msg.mine { justify-self: end; border-radius: var(--radius-md); border-start-end-radius: 4px; background: var(--color-primary-soft); border-color: transparent; }
+.msg.question { border-color: var(--color-warning); box-shadow: inset 3px 0 0 var(--color-warning); }
+.meta { display: flex; align-items: center; gap: var(--space-2); font-size: var(--font-size-xs); }
+.msg.pharmacist .meta strong { color: var(--color-primary); }
+.tag { padding: 1px 8px; border-radius: var(--radius-full); background: var(--color-warning-soft); color: var(--color-warning); font-weight: 700; }
+.body { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+.time { display: flex; gap: var(--space-2); color: var(--color-muted); font-size: 11px; }
+.seen.yes { color: var(--color-success); font-weight: 700; }
+.divider { display: flex; align-items: center; gap: var(--space-2); color: var(--color-danger); font-size: var(--font-size-xs); font-weight: 700; }
+.divider::before, .divider::after { content: ''; flex: 1; border-top: 1px solid currentColor; opacity: 0.4; }
+.empty { padding: var(--space-4); text-align: center; }
+.closed { margin: 0; }

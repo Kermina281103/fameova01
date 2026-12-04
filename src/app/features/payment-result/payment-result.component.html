@@ -1,0 +1,54 @@
+<section class="container page">
+  <div class="result" aria-live="polite">
+    @let s = state();
+    @switch (s.kind) {
+      @case ('checking') {
+        <span class="icon spin" aria-hidden="true"></span>
+        <h1>{{ 'payment.checking' | t }}</h1>
+      }
+      @case ('paid') {
+        <span class="icon ok" aria-hidden="true">✓</span>
+        <h1>{{ 'payment.paid' | t }}</h1>
+        <p>{{ 'payment.paidText' | t: { id: s.order.id } }}</p>
+        <p class="total"><app-price [value]="s.order.total" /></p>
+        <div class="actions">
+          <a class="btn btn-primary" [routerLink]="['/orders', s.order.id]">{{ 'payment.viewOrder' | t }}</a>
+          <a class="btn btn-outline" routerLink="/products">{{ 'cart.continue' | t }}</a>
+        </div>
+      }
+      @case ('failed') {
+        <span class="icon bad" aria-hidden="true">!</span>
+        <h1>{{ 'payment.failed' | t }}</h1>
+        <p>{{ 'payment.failedText' | t }}</p>
+        <div class="actions">
+          <a class="btn btn-primary" [routerLink]="['/orders', s.order.id]">{{ 'payment.viewOrder' | t }}</a>
+        </div>
+      }
+      @case ('pending') {
+        <span class="icon wait" aria-hidden="true">…</span>
+        <h1>{{ 'payment.pending' | t }}</h1>
+        <p>{{ 'payment.pendingText' | t }}</p>
+        <div class="actions">
+          <button type="button" class="btn btn-primary" (click)="checkAgain()">{{ 'payment.checkAgain' | t }}</button>
+          <a class="btn btn-outline" [routerLink]="['/orders', s.order.id]">{{ 'payment.viewOrder' | t }}</a>
+        </div>
+      }
+      @case ('no-order') {
+        <span class="icon wait" aria-hidden="true">?</span>
+        <h1>{{ 'payment.noOrder' | t }}</h1>
+        <p>{{ 'payment.noOrderText' | t }}</p>
+        <div class="actions">
+          <a class="btn btn-primary" routerLink="/orders">{{ 'nav.orders' | t }}</a>
+        </div>
+      }
+      @case ('error') {
+        <span class="icon bad" aria-hidden="true">!</span>
+        <h1>{{ 'common.loadError' | t }}</h1>
+        <div class="actions">
+          <button type="button" class="btn btn-primary" (click)="checkAgain()">{{ 'common.retry' | t }}</button>
+          <a class="btn btn-outline" routerLink="/orders">{{ 'nav.orders' | t }}</a>
+        </div>
+      }
+    }
+  </div>
+</section>

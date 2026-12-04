@@ -1,0 +1,315 @@
+<section class="container page">
+  <app-breadcrumb [items]="breadcrumb()" />
+
+  @let d = data();
+  @switch (d.status) {
+    @case ('loading') {
+      <div class="with-sidebar">
+        <div class="skeleton" style="height: 420px; border-radius: var(--radius-lg)"></div>
+        <div class="skeleton" style="height: 300px; border-radius: var(--radius-lg)"></div>
+      </div>
+    }
+    @case ('error') {
+      @if (d.httpStatus === 404) {
+        <app-state-message title="rx.notFound">
+          <a routerLink="/prescriptions" class="btn btn-outline">{{ 'rx.myTitle' | t }}</a>
+        </app-state-message>
+      } @else {
+        <app-state-message type="error" title="common.loadError" [message]="d.errorKey">
+          <button type="button" class="btn btn-outline" (click)="retry()">{{ 'common.retry' | t }}</button>
+        </app-state-message>
+      }
+    }
+    @case ('ready') {
+      @let p = d.data.summary;
+      @let det = d.data.details;
+
+      <div class="page-head">
+        <div>
+          <h1 class="page-title">{{ 'rx.number' | t: { id: p.id } }}</h1>
+          @if (validDate(p.createdAt); as created) {
+            <p>{{ 'rx.submittedOn' | t: { date: (created | localDate: 'datetime') } }}</p>
+          }
+        </div>
+        <app-status-badge kind="prescription" [value]="p.status" />
+      </div>
+
+      <!-- ===== The pharmacist is waiting for the customer: first thing on the page ===== -->
+      @if (rules.customerCanReply(p.status)) {
+        @if (det?.clarificationRespondedAt && !editingReply()) {
+          <section class="rx-action sent" role="status">
+            <div class="act-head">
+              <span class="act-icon" aria-hidden="true">✓</span>
+              <div>
+                <h2>{{ 'rxAlert.sentTitle' | t }}</h2>
+                <p>{{ 'rxAlert.sentText' | t }}</p>
+              </div>
+            </div>
+            <div class="bubble">
+              <span class="who">{{ 'rx.pharmacistAsks' | t }}</span>
+              <p>{{ det!.clarificationRequest }}</p>
+            </div>
+            <div class="bubble mine">
+              <span class="who">
+                {{ 'rx.yourAnswer' | t }}
+                @if (validDate(det!.clarificationRespondedAt); as at) {
+                  {{ at | localDate: 'datetime' }}
+                }
+              </span>
+              @if (det!.clarificationResponse) {
+                <p>{{ det!.clarificationResponse }}</p>
+              }
+              @if (det!.clarificationImageUrl) {
+                <app-rx-document [url]="det!.clarificationImageUrl" />
+              }
+            </div>
+            <div>
+              <button type="button" class="btn btn-outline btn-sm" (click)="startEdit(det!.clarificationResponse)">{{ 'rxAlert.editReply' | t }}</button>
+            </div>
+          </section>
+        } @else {
+          <section class="rx-action" id="reply" aria-labelledby="rx-action-title">
+            <div class="act-head">
+              <span class="act-icon" aria-hidden="true">?</span>
+              <div>
+                <h2 id="rx-action-title">{{ 'rxAlert.actionTitle' | t }}</h2>
+                <p>{{ 'rxAlert.actionText' | t }}</p>
+              </div>
+            </div>
+
+            @if (det?.clarificationRequest) {
+              <div class="bubble">
+                <span class="who">{{ 'rx.pharmacistAsks' | t }}</span>
+                <p class="question">{{ det!.clarificationRequest }}</p>
+              </div>
+            } @else {
+              <p class="muted small">{{ 'rx.questionHidden' | t }}</p>
+            }
+
+            <div class="reply-form">
+              <div class="quick" role="group" [attr.aria-label]="'rxAlert.quickLabel' | t">
+                <span class="small muted">{{ 'rxAlert.quickLabel' | t }}</span>
+                @for (q of quickReplies; track q) {
+                  <button type="button" class="chip" [class.on]="replyText() === (q | t)" (click)="useQuick(q)">{{ q | t }}</button>
+                }
+              </div>
+              @if (chatUnavailable()) {
+                <!-- older backend without the conversation API: answer through provideClarification -->
+                <div class="field">
+                  <label for="rx-reply">{{ 'rx.replyLabel' | t }}</label>
+                  <textarea id="rx-reply" class="input" rows="3" maxlength="1000" [value]="replyText()" (input)="replyText.set($any($event.target).value)"></textarea>
+                </div>
+                <app-rx-file-picker inputId="rx-reply-file" [(file)]="replyFile" />
+                @if (replyTried() && !replyText().trim() && !replyFile()) {
+                  <span class="text-danger small">{{ 'rx.replyEmpty' | t }}</span>
+                }
+                <div class="decide">
+                  <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="sendReply()">{{ (busy() ? 'rx.sending' : 'rx.replySend') | t }}</button>
+                  @if (editingReply()) {
+                    <button type="button" class="btn btn-outline" [disabled]="busy()" (click)="editingReply.set(false)">{{ 'orders.cancelNo' | t }}</button>
+                  }
+                </div>
+              } @else {
+                <div class="decide">
+                  <button type="button" class="btn btn-primary" (click)="focusChat()">{{ 'chat.writeAnswer' | t }}</button>
+                  @if (editingReply()) {
+                    <button type="button" class="btn btn-outline" (click)="editingReply.set(false)">{{ 'orders.cancelNo' | t }}</button>
+                  }
+                </div>
+              }
+              @if (failure() !== null) {
+                <div class="alert alert-danger" role="alert">
+                  {{ failureKey() | t }}
+                  @if (failure()) {
+                    <small class="details" dir="ltr">{{ failure() }}</small>
+                  }
+                </div>
+              }
+            </div>
+          </section>
+        }
+      }
+
+      <div class="panel" style="margin-bottom: var(--space-5)">
+        <app-rx-stages layout="auto" [stage]="stage()" [stoppedAt]="stoppedAt()" />
+      </div>
+      @if (stage() === 'completed') {
+        <div class="alert alert-success" role="status" style="margin-bottom: var(--space-4)"><strong>✓ {{ 'workflow.SaleCompleted' | t }}</strong></div>
+      } @else if (stage() === 'preparing') {
+        <div class="alert alert-info" role="status" style="margin-bottom: var(--space-4)">{{ 'workflow.Preparing' | t }}</div>
+      }
+
+      @let deciding = rules.customerCanDecide(p.status);
+      <div class="with-sidebar" [class.deciding]="deciding">
+        <div style="display: grid; gap: var(--space-4)">
+          <!-- ===== Conversation with the pharmacist (stored by the backend) ===== -->
+          <section class="panel" id="conversation">
+            <app-rx-conversation
+              #chat
+              [prescriptionId]="p.id"
+              viewer="Customer"
+              [closed]="rules.isFinal(p.status)"
+              [answering]="rules.customerCanReply(p.status)"
+              (sent)="onChatSent()"
+              (read)="alerts.refresh(true)"
+              (unavailable)="chatUnavailable.set(true)" />
+          </section>
+
+          <!-- ===== Clarification ===== -->
+          @if (det?.clarificationRequest && !rules.customerCanReply(p.status)) {
+            <section class="qa" [class.answered]="!!det!.clarificationRespondedAt">
+              <strong>{{ 'rx.pharmacistAsks' | t }}</strong>
+              <p>{{ det!.clarificationRequest }}</p>
+              @if (!det!.clarificationResponse && !det!.clarificationImageUrl) {
+                <p class="muted small">{{ 'rxAlert.closedNoAnswer' | t }}</p>
+              }
+              @if (det!.clarificationResponse || det!.clarificationImageUrl) {
+                <strong>{{ 'rx.yourAnswer' | t }}</strong>
+                @if (det!.clarificationResponse) {
+                  <p>{{ det!.clarificationResponse }}</p>
+                }
+                @if (det!.clarificationImageUrl) {
+                  <app-rx-document [url]="det!.clarificationImageUrl" />
+                }
+              }
+            </section>
+          }
+
+          <!-- ===== Proposed items ===== -->
+          @if (det) {
+            @if (det.items.length) {
+              <section class="panel items-panel">
+                <h2>{{ 'rx.proposedItems' | t }}</h2>
+                <table class="items">
+                  <thead>
+                    <tr>
+                      <th>{{ 'admin.colName' | t }}</th>
+                      <th class="num">{{ 'rx.qty' | t }}</th>
+                      <th class="num">{{ 'admin.colPrice' | t }}</th>
+                      <th class="num">{{ 'admin.colTotal' | t }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (i of det.items; track i.id) {
+                      <tr>
+                        <td>{{ i.productName }}</td>
+                        <td class="num">× {{ i.quantity }}</td>
+                        <td class="num"><app-price [value]="i.price" /></td>
+                        <td class="num"><app-price [value]="i.price * i.quantity" /></td>
+                      </tr>
+                    }
+                  </tbody>
+                  <tfoot>
+                    <tr>
+                      <th colspan="3">{{ 'ful.sum.subtotal' | t }}</th>
+                      <th class="num"><app-price [value]="itemsTotal(det.items)" /></th>
+                    </tr>
+                  </tfoot>
+                </table>
+              </section>
+            }
+          } @else {
+            <div class="alert alert-info">{{ 'rx.detailsUnavailable' | t }}</div>
+          }
+
+          <section class="panel">
+            <h2>{{ 'rx.yourPrescription' | t }}</h2>
+            <app-rx-document [url]="p.prescriptionImageUrl" />
+          </section>
+        </div>
+
+        <!-- ===== Side: status + decision ===== -->
+        <aside class="sticky-summary status-panel" id="decision">
+          <h2>{{ 'rx.statusTitle' | t }}</h2>
+          @let order = linkedOrder();
+          <p class="small">
+            {{ (p.status === 'NeedsClarification' && det?.clarificationRespondedAt ? 'rxAlert.waitingPharmacist' : order?.paymentStatus === 'Paid' ? 'rx.hint.paid' : order && !order.canBePaid ? 'rx.hint.orderInProgress' : hints[p.status]) | t }}
+          </p>
+
+          @if (det?.rejectReason) {
+            <div class="alert alert-danger">
+              {{ 'rx.rejectReason' | t }}
+              <small class="details">{{ det!.rejectReason }}</small>
+            </div>
+          }
+
+          <dl class="facts">
+            @if (p.totalPrice; as total) {
+              <div><dt>{{ 'orders.total' | t }}</dt><dd><app-price [value]="total" /></dd></div>
+            }
+            @if (det) {
+              <div><dt>{{ 'checkout.phone' | t }}</dt><dd dir="ltr">{{ det.phoneNumber }}</dd></div>
+              <div><dt>{{ 'orders.address' | t }}</dt><dd>{{ det.deliveryAddress.street }}, {{ det.deliveryAddress.city }}</dd></div>
+            }
+          </dl>
+
+          @if (det?.customerNotes) {
+            <div>
+              <strong class="small">{{ 'rx.notes' | t }}</strong>
+              <p class="muted small">{{ det!.customerNotes }}</p>
+            </div>
+          }
+
+          @if (det?.orderId) {
+            @if (order) {
+              <div class="status-row">
+                <span class="small">{{ 'admin.colPayment' | t }}</span>
+                <app-status-badge kind="payment" [value]="order.paymentStatus" />
+              </div>
+            }
+            <!-- "pay" only while the backend still accepts a payment (OrderDetailsDto.canBePaid) -->
+            <a class="btn" [class.btn-primary]="order?.canBePaid" [class.btn-outline]="!order?.canBePaid" [routerLink]="['/orders', det!.orderId]">
+              {{ (order?.canBePaid ? 'rx.viewOrder' : 'rx.openOrder') | t }}
+            </a>
+          } @else if (p.status === 'ApprovedByCustomer') {
+            <a class="btn btn-outline" routerLink="/orders">{{ 'nav.orders' | t }}</a>
+          }
+
+          @if (rules.customerCanDecide(p.status)) {
+            @if (!det) {
+              <p class="muted small">{{ 'rx.decideWithoutItems' | t }}</p>
+            }
+            @if (confirming() === 'approve') {
+              <div class="alert alert-info">{{ 'rx.approveConfirm' | t }}</div>
+              <div class="decide">
+                <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="approve()">{{ 'rx.approveYes' | t }}</button>
+                <button type="button" class="btn btn-outline" (click)="confirming.set(null)">{{ 'orders.cancelNo' | t }}</button>
+              </div>
+            } @else if (confirming() === 'reject') {
+              <div class="alert alert-warning">{{ 'rx.rejectConfirm' | t }}</div>
+              <div class="decide">
+                <button type="button" class="btn btn-danger" [disabled]="busy()" (click)="reject()">{{ 'rx.rejectYes' | t }}</button>
+                <button type="button" class="btn btn-outline" (click)="confirming.set(null)">{{ 'orders.cancelNo' | t }}</button>
+              </div>
+            } @else {
+              <button type="button" class="btn btn-primary btn-lg" (click)="confirming.set('approve')">{{ 'rx.approve' | t }}</button>
+              <button type="button" class="btn btn-outline" (click)="confirming.set('reject')">{{ 'rx.reject' | t }}</button>
+            }
+          }
+
+          @if (failure() !== null && !rules.customerCanReply(p.status)) {
+            <div class="alert alert-danger" role="alert">
+              {{ failureKey() | t }}
+              @if (failure()) {
+                <small class="details" dir="ltr">{{ failure() }}</small>
+              }
+            </div>
+          }
+        </aside>
+      </div>
+
+      <!-- phones: the decision stays within reach while the customer reads the list -->
+      @if (deciding && !confirming()) {
+        <div class="mobile-decide" role="region" [attr.aria-label]="'rx.statusTitle' | t">
+          @if (p.totalPrice; as total) {
+            <span class="sum">{{ 'orders.total' | t }} <app-price [value]="total" /></span>
+          }
+          <div class="btns">
+            <button type="button" class="btn btn-outline" (click)="decide('reject')">{{ 'rx.reject' | t }}</button>
+            <button type="button" class="btn btn-primary" (click)="decide('approve')">{{ 'rx.approve' | t }}</button>
+          </div>
+        </div>
+      }
+    }
+  }
+</section>
